@@ -15,12 +15,17 @@ import re
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from .common import CHAMBER_ID, display_name, institution_node
+from .common import CHAMBER_ID, SENATE_ID, display_name, institution_node, slug
 from .fetch import Fetcher
 
 DATASET_URL = "https://data.opensanctions.org/datasets/latest/{name}/entities.ftm.json"
 ENTITY_URL = "https://www.opensanctions.org/entities/{id}/"
-DEPUTY_POST = "Q17556530"  # Member of the Chamber of Deputies of Romania
+
+# Which institution and role each dataset's positions (Occupancy.post) stand for.
+DATASETS = {
+    "ro_cdep_deputies": (CHAMBER_ID, "deputat"),
+    "ro_senate": (SENATE_ID, "senator"),
+}
 _CDEP_PROFILE = re.compile(r"structura2015\.mp\?.*?idm=(\d+).*?cam=(\d).*?leg=(\d{4})")
 
 
@@ -62,10 +67,27 @@ def load_cdep_map(path: str | Path) -> dict[str, str]:
     return cdep_map(read_entities(path))
 
 
+def name_key(name: str) -> str:
+    """Order-independent name key: 'IVAN Dan' and 'Dan Ivan' give the same key."""
+    return " ".join(sorted(slug(name).split("-")))
+
+
+def name_index(entities: Iterable[dict]) -> dict[str, str]:
+    """Name key -> person node id, only for names that belong to exactly one person."""
+    seen: dict[str, set[str]] = {}
+    for entity in entities:
+        if entity["schema"] == "Person":
+            for name in entity["properties"].get("name", []):
+                seen.setdefault(name_key(name), set()).add(person_id(entity["id"]))
+    return {key: next(iter(ids)) for key, ids in seen.items() if len(ids) == 1}
+
+
 def to_import(entities: Iterable[dict], dataset: str = "ro_cdep_deputies") -> dict:
     entities = list(entities)
+    institution, role = DATASETS[dataset]
     people = {e["id"]: e for e in entities if e["schema"] == "Person"}
-    nodes = [institution_node(CHAMBER_ID)]
+    posts = {e["id"] for e in entities if e["schema"] == "Position"}
+    nodes = [institution_node(institution)]
     edges = []
 
     for entity in people.values():
@@ -89,14 +111,14 @@ def to_import(entities: Iterable[dict], dataset: str = "ro_cdep_deputies") -> di
             continue
         props = entity["properties"]
         holder = props.get("holder", [None])[0]
-        if holder not in people or DEPUTY_POST not in props.get("post", []):
+        if holder not in people or not posts.intersection(props.get("post", [])):
             continue
         start = min(props.get("startDate", []), default=None)
         end = max(props.get("endDate", []), default=None)
         status = props.get("status", ["unknown"])[0]
         edge = {
-            "type": "HOLDS_ROLE", "source": person_id(holder), "target": CHAMBER_ID,
-            "valid_from": start, "properties": {"role": "deputat"},
+            "type": "HOLDS_ROLE", "source": person_id(holder), "target": institution,
+            "valid_from": start, "properties": {"role": role},
             "evidence": [{"url": ENTITY_URL.format(id=holder), "doc_type": "opensanctions",
                           "note": f"dataset {dataset}, occupancy {entity['id']}"}],
         }

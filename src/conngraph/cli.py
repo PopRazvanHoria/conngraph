@@ -48,14 +48,20 @@ def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
 
     raw = Path(args.raw)
     os_fetcher = Fetcher(raw / "opensanctions", delay=args.delay, refresh=args.refresh)
-    os_path = opensanctions.download(os_fetcher)
-    os_data = opensanctions.to_import(opensanctions.read_entities(os_path))
-    outputs = [(Path(args.out_dir) / "opensanctions.json", os_data)]
+    deputies_path = opensanctions.download(os_fetcher, "ro_cdep_deputies")
+    senate_path = opensanctions.download(os_fetcher, "ro_senate")
+    outputs = [
+        (Path(args.out_dir) / "opensanctions_deputies.json",
+         opensanctions.to_import(opensanctions.read_entities(deputies_path), "ro_cdep_deputies")),
+        (Path(args.out_dir) / "opensanctions_senate.json",
+         opensanctions.to_import(opensanctions.read_entities(senate_path), "ro_senate")),
+    ]
 
     if args.source == "cdep":
-        known = opensanctions.load_cdep_map(os_path)
+        known = opensanctions.load_cdep_map(deputies_path)
+        senators = opensanctions.name_index(opensanctions.read_entities(senate_path))
         fetcher = Fetcher(raw / "cdep", delay=args.delay, refresh=args.refresh)
-        data = cdep.crawl(fetcher, known, terms=args.terms or cdep.DEFAULT_TERMS, since=args.since,
+        data = cdep.crawl(fetcher, known, senators, terms=args.terms or cdep.DEFAULT_TERMS, since=args.since,
                           limit=args.limit, profiles=not args.no_profiles)
         print(f"cdep.ro: {fetcher.downloaded} pages downloaded, {fetcher.cached} from cache")
         outputs.append((Path(args.out_dir) / "cdep.json", data))

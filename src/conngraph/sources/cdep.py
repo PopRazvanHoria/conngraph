@@ -20,7 +20,7 @@ from bs4 import BeautifulSoup, Tag
 from .common import (CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, clean, day_month_year, dotted_date,
                      display_name, institution_node, month_year)
 from .fetch import Document, Fetcher
-from .opensanctions import cdep_key
+from .opensanctions import cdep_key, name_key
 
 BASE = "https://www.cdep.ro"
 SEARCH_URL = BASE + "/ords/pls/proiecte/upl_pck2015.lista?cam=2"
@@ -29,7 +29,8 @@ VOTE_URL = BASE + "/ords/pls/steno/evot2015.Nominal?idv={idv}"
 PROFILE_URL = BASE + "/ords/pls/parlam/structura2015.mp?idm={idm}&cam={cam}&leg={leg}"
 
 DEFAULT_TERMS = ("Codul fiscal", "fiscal-bugetare")
-INDEPENDENT_PARTY_ID = 1001  # "Fără adeziune la formațiunea politică…": no party
+# Not parties: 1000 "Indep.", 1001 "Fără adeziune la formațiunea politică…" (no party).
+NOT_A_PARTY_IDS = {1000, 1001}
 
 # Last day of each legislature. Used only as the "last seen" date of a membership whose end
 # the profile does not give, never as a documented end date.
@@ -232,17 +233,32 @@ def _evidence(doc: Document, doc_type: str) -> list[dict]:
     return [{"url": doc.url, "doc_type": doc_type, "retrieved_at": doc.retrieved_at, "document_id": doc.id}]
 
 
-class _People:
-    """Resolves cdep.ro profile ids to person nodes, using the OpenSanctions links when known."""
+def is_party(party: dict) -> bool:
+    return party["cdep_id"] not in NOT_A_PARTY_IDS and not party["name"].lower().startswith("grupul parlamentar")
 
-    def __init__(self, known: dict[str, str]):
-        self.known = known
+
+class _People:
+    """Resolves cdep.ro profile ids to person nodes.
+
+    Deputies: OpenSanctions links each person to their cdep.ro ids. Senators: cdep.ro has no
+    shared id with the Senate dataset, so they are matched by exact name (only unique names).
+    """
+
+    def __init__(self, known: dict[str, str], senators_by_name: dict[str, str]):
+        self.known = dict(known)
+        self.senators_by_name = senators_by_name
         self.nodes: dict[str, dict] = {}
         self.keys: dict[str, tuple[str, str, str]] = {}
         self.unresolved = 0
+        self.by_name = 0
 
     def get(self, cam: str, leg: str, idm: str, name: str) -> str:
         key = cdep_key(cam, leg, idm)
+        if key not in self.known and cam == "1" and name:
+            match = self.senators_by_name.get(name_key(name))
+            if match:
+                self.known[key] = match
+                self.by_name += 1
         node_id = self.known.get(key)
         if node_id is None:
             node_id = f"person:cdep-{cam}-{leg}-{idm}"
@@ -261,7 +277,7 @@ def _memberships(person: str, profile: dict, leg: str, doc: Document) -> list[di
     mandate_start = profile.get("mandate_start")
     mandate_end = profile.get("mandate_end") or LEGISLATURE_END.get(leg)
     for party in profile["parties"]:
-        if party["cdep_id"] == INDEPENDENT_PARTY_ID:
+        if not is_party(party):
             continue
         edge = {"type": "MEMBER_OF", "source": person, "target": f"party:cdep-{party['cdep_id']}",
                 "evidence": _evidence(doc, "cdep_profile")}
@@ -285,13 +301,14 @@ def _memberships(person: str, profile: dict, leg: str, doc: Document) -> list[di
 def crawl(
     fetcher: Fetcher,
     known_people: dict[str, str] | None = None,
+    senators_by_name: dict[str, str] | None = None,
     terms: Iterable[str] = DEFAULT_TERMS,
     since: int = 2021,
     limit: int | None = None,
     profiles: bool = True,
     log: Callable[[str], None] = lambda msg: print(msg, file=sys.stderr),
 ) -> dict:
-    people = _People(known_people or {})
+    people = _People(known_people or {}, senators_by_name or {})
     nodes: dict[str, dict] = {k: institution_node(k) for k in (GOVERNMENT_ID, CHAMBER_ID)}
     edges: list[dict] = []
 
@@ -367,8 +384,8 @@ def crawl(
                 people.nodes[person]["label"] = display_name(profile["name"])
             if profile["birth_date"]:
                 people.nodes[person]["properties"]["birth_date"] = profile["birth_date"]
-            # OpenSanctions already gives deputies' terms; add the mandate for everyone else.
-            if (cam == "1" or cdep_key(cam, leg, idm) not in people.known) and profile["mandate_start"]:
+            # OpenSanctions already gives the terms of matched people; add the mandate for the rest.
+            if person.startswith("person:cdep-") and profile["mandate_start"]:
                 chamber = SENATE_ID if cam == "1" else CHAMBER_ID
                 nodes.setdefault(chamber, institution_node(chamber))
                 role = {"type": "HOLDS_ROLE", "source": person, "target": chamber,
@@ -382,7 +399,7 @@ def crawl(
                     role.update(end_reason="unknown", last_seen=end)
                 edges.append(role)
             for party in profile["parties"]:
-                if party["cdep_id"] != INDEPENDENT_PARTY_ID:
+                if is_party(party):
                     nodes.setdefault(f"party:cdep-{party['cdep_id']}", {
                         "id": f"party:cdep-{party['cdep_id']}", "type": "Party", "label": party["name"],
                         "properties": {"cdep_id": party["cdep_id"]}})
@@ -390,5 +407,6 @@ def crawl(
             if i % 50 == 0:
                 log(f"  profiles {i}/{len(keys)}")
 
-    log(f"people: {len(people.nodes)} ({people.unresolved} not matched to OpenSanctions)")
+    log(f"people: {len(people.nodes)} ({people.by_name} senators matched by name, "
+        f"{people.unresolved} not matched to OpenSanctions)")
     return {"nodes": [*nodes.values(), *people.nodes.values()], "edges": edges}

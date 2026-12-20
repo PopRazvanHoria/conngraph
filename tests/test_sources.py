@@ -31,6 +31,8 @@ def test_names():
     assert display_name("Antonel TĂNASE") == "Antonel Tănase"
     assert display_name("Ion POPESCU-TĂRICEANU") == "Ion Popescu-Tăriceanu"
     assert display_name("Simonis Alfred - Robert") == "Simonis Alfred-Robert"
+    assert display_name("IVAN Dan") == "Dan Ivan"                    # surname first, in capitals
+    assert display_name("POPA ION") == "Popa Ion"                    # all capitals: order unknown, kept
     assert slug("Partidul Naţional Liberal") == "partidul-national-liberal"
 
 
@@ -207,3 +209,43 @@ def test_opensanctions_import(registry):
         assert [e.source for e in store.iter_edges(types=["HOLDS_ROLE"], at="2026-01-01")] == ["person:Q1"]
         ended = next(e for e in store.iter_edges(types=["HOLDS_ROLE"]) if e.source == "person:os-abc123")
         assert ended.end_reason == "unknown"
+
+
+def test_name_index_skips_ambiguous_names():
+    entities = [
+        {"id": "Q1", "schema": "Person", "properties": {"name": ["IVAN Dan"]}},
+        {"id": "Q2", "schema": "Person", "properties": {"name": ["POPA Ana"]}},
+        {"id": "Q3", "schema": "Person", "properties": {"name": ["Ana POPA"]}},
+    ]
+    index = opensanctions.name_index(entities)
+    assert index == {opensanctions.name_key("Dan Ivan"): "person:Q1"}
+
+
+def test_crawl_matches_senators_by_name(registry):
+    senators = {opensanctions.name_key("Dan Fictiv"): "person:Q9"}
+    data = cdep.crawl(FakeFetcher(), {"2:2020:10": "person:Q1"}, senators,
+                      terms=["Codul fiscal"], since=2021, log=lambda m: None)
+    initiated = {e["source"] for e in _edges(data, "INITIATED")}
+    assert "person:Q9" in initiated and "person:cdep-1-2020-5" not in initiated
+    # matched people get their terms from OpenSanctions, so no extra HOLDS_ROLE from cdep.ro
+    assert not any(e["source"] == "person:Q9" for e in _edges(data, "HOLDS_ROLE"))
+
+
+def test_not_parties_are_skipped():
+    assert not cdep.is_party({"cdep_id": 1000, "name": "Indep."})
+    assert not cdep.is_party({"cdep_id": 1001, "name": "Fără adeziune"})
+    assert not cdep.is_party({"cdep_id": 84, "name": "Grupul parlamentar Uniți pentru România"})
+    assert cdep.is_party({"cdep_id": 27, "name": "Partidul Național Liberal"})
+
+
+def test_opensanctions_senate_dataset(registry):
+    senate = [
+        {"id": "Q9", "schema": "Person", "properties": {"name": ["FICTIV Dan"], "birthDate": ["1978-09-05"]}},
+        {"id": "Q16", "schema": "Position", "properties": {"name": ["Member of the Senate of Romania"]}},
+        {"id": "o9", "schema": "Occupancy", "properties": {
+            "holder": ["Q9"], "post": ["Q16"], "startDate": ["2020-12-21"], "status": ["current"]}},
+    ]
+    data = opensanctions.to_import(senate, "ro_senate")
+    edge = data["edges"][0]
+    assert edge["target"] == "inst:senatul-romaniei" and edge["properties"]["role"] == "senator"
+    assert next(n for n in data["nodes"] if n["id"] == "person:Q9")["label"] == "Dan Fictiv"

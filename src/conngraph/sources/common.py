@@ -67,10 +67,20 @@ def dotted_date(text: str) -> str | None:
 
 
 def display_name(name: str) -> str:
-    """'Antonel TĂNASE' -> 'Antonel Tănase' (sources write surnames in capitals)."""
+    """'Antonel TĂNASE' or 'TĂNASE Antonel' -> 'Antonel Tănase'.
+
+    Sources write surnames in capitals; a surname written first is moved to the end.
+    """
+    def is_caps(word: str) -> bool:
+        return word.isupper() and len(word) > 1
+
     def fix(word: str) -> str:
-        if word.isupper() and len(word) > 1:
-            return "-".join(part.capitalize() for part in word.split("-"))
-        return word
-    name = re.sub(r"\s*-\s*", "-", clean(name))
-    return " ".join(fix(w) for w in name.split(" "))
+        return "-".join(part.capitalize() for part in word.split("-")) if is_caps(word) else word
+
+    words = re.sub(r"\s*-\s*", "-", clean(name)).split(" ")
+    leading = 0
+    while leading < len(words) and is_caps(words[leading]):
+        leading += 1
+    if 0 < leading < len(words):
+        words = words[leading:] + words[:leading]
+    return " ".join(fix(w) for w in words)
