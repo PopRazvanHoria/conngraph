@@ -1,0 +1,52 @@
+# Node types. Property types: string, number, integer, boolean, date, enum (with values).
+# A property can be written as `name: type` or `name: {type: ..., required: true, values: [...]}`.
+# Never delete a type: set `deprecated: true` and `replaced_by: OtherType`.
+
+Person:
+  description: A politician, a relative or a business partner
+  properties:
+    birth_year: integer
+    county: string
+    is_public_figure: boolean
+  style: { shape: circle }
+  since_version: 1
+
+Company:
+  description: A registered company
+  properties:
+    cui: string
+    founded: date
+    dissolved: date
+    caen: string
+    county: string
+  style: { shape: square }
+  since_version: 1
+
+Party:
+  description: A political party
+  properties:
+    abbreviation: string
+    founded: date
+    dissolved: date
+    merged_into: string
+  style: { shape: diamond }
+  since_version: 1
+
+Institution:
+  description: A public institution (ministry, city hall, county council, state company)
+  properties:
+    level: { type: enum, values: [national, county, local], required: true }
+    county: string
+  style: { shape: hexagon }
+  since_version: 1
+
+Contract:
+  description: A public procurement award
+  properties:
+    value_lei: number
+    signed: date
+    cpv: string
+    procedure: string
+    seap_id: string
+  style: { shape: triangle }
+  since_version: 1

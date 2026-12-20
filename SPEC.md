@@ -1,0 +1,201 @@
+# Connection Graph: Specification
+
+A time-aware graph of documented relationships between public figures, companies, parties and
+institutions. The first domain is Romanian politics. The core is domain-neutral: everything
+specific to a domain lives in `schema/`.
+
+The goal is not to collect data. The goal is to **answer questions** such as:
+
+- Which politicians from rival parties share companies, partners or family business?
+- Does a company linked to an official win contracts from the institution that official controls?
+- Who switches parties together, i.e. which factions are real regardless of party labels?
+- Who are the brokers, the single link between groups that otherwise do not touch?
+
+---
+
+## 1. Principles
+
+1. **Every edge has a source.** No edge is stored without at least one piece of evidence (URL, document type).
+2. **Facts and allegations are kept apart.** Each edge has a `confidence`: `documented`, `reported` or `inferred`.
+3. **Time is first-class.** Ties start and end, and the graph can be viewed at any date.
+4. **Types are data, not code.** New node and edge types are added in YAML, without code changes.
+5. **Raw documents are kept.** New extractors can be rerun on old documents, so new edge types also cover the past.
+6. **A cluster is a lead, not proof.** The analysis points at things worth checking. A human verifies them.
+
+---
+
+## 2. Nodes
+
+Nodes are things with an identity. Relationships are never node attributes; they are edges.
+
+| Type          | Meaning                                     | Key properties                        |
+|---------------|---------------------------------------------|---------------------------------------|
+| `Person`      | politician, relative, business partner      | birth_year, county, is_public_figure  |
+| `Company`     | registered company (SRL, SA, …)             | cui, founded, dissolved, caen, county |
+| `Party`       | political party                             | abbreviation, founded, dissolved      |
+| `Institution` | ministry, city hall, county council, …      | level, county                         |
+| `Contract`    | public procurement award                    | value_lei, signed, cpv, seap_id       |
+
+Contracts are nodes because a contract connects several parties (authority, winner, subcontractors).
+
+Node ids are stable, readable strings with a type prefix, e.g. `person:ana-exemplu`, `company:ro12345678`.
+
+---
+
+## 3. Edges
+
+| Type            | From → To                   | Layer     | Meaning                        |
+|-----------------|-----------------------------|-----------|--------------------------------|
+| `MEMBER_OF`     | Person → Party              | political | party membership               |
+| `HOLDS_ROLE`    | Person → Institution        | political | mayor, minister, director, …   |
+| `SHAREHOLDER`   | Person/Company → Company    | business  | owns a stake (percent)         |
+| `ADMINISTRATOR` | Person → Company            | business  | runs the company               |
+| `FAMILY`        | Person ↔ Person             | family    | spouse, child, sibling, naș, … |
+| `AWARDED_BY`    | Contract → Institution      | money     | who paid                       |
+| `AWARDED_TO`    | Contract → Company          | money     | who won                        |
+
+The full, authoritative definitions are in `schema/edge_types.yaml`.
+
+### 3.1 Edge fields
+
+| Field            | Meaning                                                                   |
+|------------------|---------------------------------------------------------------------------|
+| `id`             | stable hash of (type, source, target, subtype, valid_from) unless given   |
+| `type`, `subtype`| edge type from the registry; subtype if the type defines subtypes         |
+| `source`, `target` | node ids (undirected types are stored in sorted order)                  |
+| `valid_from`     | start date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`), may be unknown            |
+| `valid_to`       | end date, empty if open                                                   |
+| `from_precision`, `to_precision` | `year`, `month` or `day`: how precise the date really is  |
+| `end_reason`     | `explicit`, `inferred` or `unknown` (see 3.2)                             |
+| `last_seen`, `seen_precision` | last date a source confirmed the tie, and how precise it is  |
+| `confidence`     | `documented`, `reported` or `inferred`                                    |
+| `weight`         | strength; by default taken from the property named in the registry       |
+| `properties`     | type-specific fields, validated against the registry                      |
+| `evidence`       | list of `{url, doc_type, retrieved_at, document_id, note}`                |
+
+### 3.2 When ties end
+
+Ties often end silently: they just disappear from the next declaration. Four cases:
+
+| valid_to | end_reason | Meaning                                                    | Effective end |
+|----------|------------|------------------------------------------------------------|---------------|
+| empty    | empty      | ongoing (as of `last_seen`, if given)                      | none          |
+| set      | `explicit` | a document states the end date                             | `valid_to`    |
+| set      | `inferred` | present in one document, absent in the next                | `valid_to`    |
+| empty    | `unknown`  | it ended, but nobody knows when                            | `last_seen`   |
+
+All time queries use the effective end. The UI should draw the cases differently, so the
+graph never claims more certainty than the data has.
+
+Partial dates are widened to their whole period: `valid_from: 2019` means 2019-01-01,
+`valid_to: 2019` means 2019-12-31. The precision fields remember how vague the original was.
+
+### 3.3 Primary vs derived edges
+
+Only primary (documented) edges are stored. Derived relationships, such as "co-owners of the same
+company" or "voted together 90% of the time", are computed on demand from primary edges and
+never stored as facts.
+
+---
+
+## 4. Schema registry and extensibility
+
+```
+schema/
+  schema.yaml       version + layers
+  node_types.yaml   node types and their properties
+  edge_types.yaml   edge types: layer, from/to, direction, subtypes, properties, style
+```
+
+- **Adding an edge type** = adding one YAML entry. Validation, filters, exports and the legend pick it up.
+- **Layers** (`political`, `business`, `family`, `money`, …) group edge types. Analysis and views work
+  on layers, so a new type joins an existing layer automatically.
+- **Property types:** `string`, `number`, `integer`, `boolean`, `date`, `enum` (with `values`), each with optional `required`.
+- **Never delete a type.** Mark it `deprecated: true` and set `replaced_by`. Every record stores the
+  `schema_version` it was written under.
+- `clustering: false` keeps hub-like types (e.g. `MEMBER_OF`, which links thousands of people) out of
+  community detection. Party is used for coloring instead.
+
+Candidate future edge types: `DONATED_TO` (AEP campaign reports), `CO_SPONSORED_BILL` (cdep.ro),
+`EMPLOYED_BY`, `OWNS_PROPERTY`, `INVESTIGATED_IN`, `APPEARED_TOGETHER`, `FOLLOWS` (public official
+accounts only), `ALUMNI_OF`.
+
+---
+
+## 5. Pipeline
+
+```
+sources ──► raw documents ──► extractors ──► entity resolution ──► edges (store)
+(scrapers)   (kept forever)    (per source)    (same person?)         │
+                                                                     ├─► analysis
+                                                                     └─► exports / viewer
+```
+
+- **Sources are plugins.** Each produces raw documents and normalized nodes and edges. A new source never touches the core.
+- **Entity resolution** (planned): deciding that "Ion Popescu" in an ANI declaration and in the ONRC
+  registry is the same person, using county, birth year, roles and co-occurring entities. Merges are
+  recorded, never silent.
+
+---
+
+## 6. Analysis (planned)
+
+- **Node clusters:** Leiden/Louvain per layer and per time snapshot, with stability checks across runs and resolutions.
+- **Cluster tracking:** match clusters between snapshots by membership overlap to get births, growth,
+  splits, merges and deaths. Shown as an alluvial diagram.
+- **Edge clusters (link communities):** cluster edges instead of nodes, so one person can belong to
+  several circles (family, business, party).
+- **Patterns (motifs):** chains of edge types defined in YAML, with time-overlap rules. Example, a
+  conflict-of-interest loop:
+
+  ```
+  Person --HOLDS_ROLE--> Institution <--AWARDED_BY-- Contract --AWARDED_TO--> Company
+     └──FAMILY──> Relative --SHAREHOLDER------------------------------------------┘
+  ```
+  The loop counts only if the edges overlapped in time.
+- **What counts as a finding:** a mismatch between official labels and the data (cross-party business
+  clusters, money flowing inside a cluster, brokers with high betweenness, clusters forming before
+  elections or tenders).
+- **Cluster cards:** members, party mix, counties, shared companies, contract value inside the cluster,
+  brokers, timeline, and the evidence for every edge.
+
+---
+
+## 7. Visualization (planned)
+
+1. **Overview:** clusters collapsed into bubbles.
+2. **Cluster view:** members colored by party, cluster drawn as an outline.
+3. **Ego view:** one person, two steps out.
+4. **Path finder:** "how is X connected to Y", with evidence on every step.
+5. **Time slider:** snapshot (active on a date) or window (active between two dates). The layout is
+   computed once on the full graph so nodes do not jump. Ended ties can be shown as faint ghost edges.
+   Elections and big tenders are marked on the slider.
+
+Until the web viewer exists, the GEXF export (Gephi's timeline gives a time slider) and the
+Obsidian export (one note per node) are the views.
+
+---
+
+## 8. Ethics and legal
+
+- Scope is **public figures in their public role** and the documented entities around them.
+  Relatives and business partners appear only through documented ties to a public figure.
+- No scraping of private individuals' social media.
+- Every published claim must be traceable to its documents. A pattern match is not an accusation.
+- Processing relies on the journalistic and public-interest provisions of GDPR and Romanian Law
+  190/2018. Get legal advice before publishing.
+- Respect each source's terms and rate limits.
+
+---
+
+## 9. Roadmap
+
+| Iteration | Scope                                                                                      |
+|-----------|--------------------------------------------------------------------------------------------|
+| **1**     | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
+| 2         | First real source (cdep.ro: deputies, parties, roles), raw document store                  |
+| 3         | Entity resolution; company data (ONRC open data on data.gov.ro)                            |
+| 4         | ANI declarations (PDF extraction); SEAP contracts                                          |
+| 5         | Analysis: clusters per layer and snapshot, cluster tracking, cluster cards                 |
+| 6         | Pattern engine (YAML motifs)                                                               |
+| 7         | Web viewer with time slider, path finder and cluster views                                 |

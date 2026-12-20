@@ -1,0 +1,60 @@
+{
+  "_note": "FICTIONAL data for development and tests. All people, parties, institutions and companies are invented.",
+  "nodes": [
+    {"id": "party:albastru", "type": "Party", "label": "Partidul Albastru (fictiv)", "properties": {"abbreviation": "PA"}},
+    {"id": "party:verde", "type": "Party", "label": "Partidul Verde (fictiv)", "properties": {"abbreviation": "PV"}},
+
+    {"id": "person:ana-exemplu", "type": "Person", "label": "Ana Exemplu", "properties": {"birth_year": 1975, "county": "Județul Demo", "is_public_figure": true}},
+    {"id": "person:bogdan-exemplu", "type": "Person", "label": "Bogdan Exemplu", "properties": {"birth_year": 1979, "county": "Județul Demo", "is_public_figure": false}},
+    {"id": "person:cristian-model", "type": "Person", "label": "Cristian Model", "properties": {"birth_year": 1968, "county": "Județul Demo", "is_public_figure": true}},
+    {"id": "person:dana-model", "type": "Person", "label": "Dana Model", "properties": {"birth_year": 1970, "county": "Județul Demo", "is_public_figure": false}},
+
+    {"id": "inst:primaria-demo", "type": "Institution", "label": "Primăria Orașului Demo", "properties": {"level": "local", "county": "Județul Demo"}},
+    {"id": "inst:cj-demo", "type": "Institution", "label": "Consiliul Județean Demo", "properties": {"level": "county", "county": "Județul Demo"}},
+
+    {"id": "company:firma-demo", "type": "Company", "label": "Firma Demo SRL", "properties": {"cui": "RO00000001", "founded": "2014-02-10", "caen": "4211", "county": "Județul Demo"}},
+    {"id": "company:constructii-exemplu", "type": "Company", "label": "Construcții Exemplu SA", "properties": {"cui": "RO00000002", "founded": "2009", "caen": "4120", "county": "Județul Demo"}},
+
+    {"id": "contract:asfaltare-2021", "type": "Contract", "label": "Contract asfaltare străzi 2021", "properties": {"value_lei": 2500000, "signed": "2021-04-15", "cpv": "45233140-2", "procedure": "licitație deschisă", "seap_id": "DEMO-0001"}}
+  ],
+  "edges": [
+    {"type": "MEMBER_OF", "source": "person:ana-exemplu", "target": "party:albastru", "valid_from": "2010", "valid_to": "2016-03",
+     "evidence": [{"url": "https://example.org/demo/ana-cv", "doc_type": "fictional"}]},
+    {"type": "MEMBER_OF", "source": "person:ana-exemplu", "target": "party:verde", "valid_from": "2016-03",
+     "evidence": [{"url": "https://example.org/demo/ana-switch", "doc_type": "fictional"}]},
+    {"type": "MEMBER_OF", "source": "person:cristian-model", "target": "party:verde", "valid_from": "2012",
+     "evidence": [{"url": "https://example.org/demo/cristian-cv", "doc_type": "fictional"}]},
+
+    {"type": "HOLDS_ROLE", "source": "person:ana-exemplu", "target": "inst:primaria-demo", "valid_from": "2016-06-20", "valid_to": "2024-10-25",
+     "properties": {"role": "primar"},
+     "evidence": [{"url": "https://example.org/demo/alegeri-2016", "doc_type": "fictional"}]},
+    {"type": "HOLDS_ROLE", "source": "person:cristian-model", "target": "inst:cj-demo", "valid_from": "2020-10-23",
+     "properties": {"role": "consilier județean"},
+     "evidence": [{"url": "https://example.org/demo/alegeri-2020", "doc_type": "fictional"}]},
+
+    {"type": "FAMILY", "subtype": "sibling", "source": "person:bogdan-exemplu", "target": "person:ana-exemplu",
+     "evidence": [{"url": "https://example.org/demo/ana-declaratie-interese", "doc_type": "fictional"}]},
+    {"type": "FAMILY", "subtype": "spouse", "source": "person:cristian-model", "target": "person:dana-model", "valid_from": "1996",
+     "evidence": [{"url": "https://example.org/demo/cristian-declaratie-avere", "doc_type": "fictional"}]},
+
+    {"type": "SHAREHOLDER", "source": "person:ana-exemplu", "target": "company:firma-demo", "valid_from": "2014-02-10", "valid_to": "2016-05-30",
+     "properties": {"percent": 40},
+     "evidence": [{"url": "https://example.org/demo/registru-firma-demo", "doc_type": "fictional"}]},
+    {"type": "SHAREHOLDER", "source": "person:bogdan-exemplu", "target": "company:firma-demo", "valid_from": "2014-02-10",
+     "properties": {"percent": 60},
+     "evidence": [{"url": "https://example.org/demo/registru-firma-demo", "doc_type": "fictional"}]},
+    {"type": "SHAREHOLDER", "source": "person:dana-model", "target": "company:constructii-exemplu", "valid_from": "2015", "end_reason": "unknown", "last_seen": "2019",
+     "properties": {"percent": 30},
+     "evidence": [{"url": "https://example.org/demo/cristian-declaratie-2019", "doc_type": "fictional", "note": "absent from 2020 onward; no record of the sale"}]},
+    {"type": "ADMINISTRATOR", "source": "person:bogdan-exemplu", "target": "company:constructii-exemplu", "valid_from": "2018", "valid_to": "2022", "end_reason": "inferred",
+     "properties": {"position": "administrator"},
+     "confidence": "reported",
+     "evidence": [{"url": "https://example.org/demo/articol-presa", "doc_type": "fictional"}]},
+
+    {"type": "AWARDED_BY", "source": "contract:asfaltare-2021", "target": "inst:primaria-demo", "valid_from": "2021-04-15", "valid_to": "2021-12-31",
+     "evidence": [{"url": "https://example.org/demo/seap-0001", "doc_type": "fictional"}]},
+    {"type": "AWARDED_TO", "source": "contract:asfaltare-2021", "target": "company:firma-demo", "valid_from": "2021-04-15", "valid_to": "2021-12-31",
+     "properties": {"role": "winner"},
+     "evidence": [{"url": "https://example.org/demo/seap-0001", "doc_type": "fictional"}]}
+  ]
+}

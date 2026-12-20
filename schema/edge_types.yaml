@@ -1,0 +1,93 @@
+# Edge types. Adding a relationship = adding an entry here; no code changes.
+#
+#   layer:      one of the layers in schema.yaml
+#   from / to:  allowed node types for source / target
+#   directed:   false = order does not matter (stored sorted)
+#   temporal:   true = the tie has a start/end and follows the time slider
+#   weight:     name of the property that gives the edge's strength (default weight 1)
+#   subtypes:   if set, every edge must use one of them
+#   clustering: false = keep out of community detection (hub-like types)
+#   style:      hints for exports and the viewer
+# Never delete a type: set `deprecated: true` and `replaced_by: OTHER_TYPE`.
+
+MEMBER_OF:
+  description: Party membership
+  layer: political
+  from: [Person]
+  to: [Party]
+  directed: true
+  temporal: true
+  clustering: false
+  style: { dash: false }
+  since_version: 1
+
+HOLDS_ROLE:
+  description: A public role in an institution (mayor, minister, director, councillor)
+  layer: political
+  from: [Person]
+  to: [Institution]
+  directed: true
+  temporal: true
+  properties:
+    role: { type: string, required: true }
+  clustering: true
+  since_version: 1
+
+SHAREHOLDER:
+  description: Owns a stake in a company
+  layer: business
+  from: [Person, Company]
+  to: [Company]
+  directed: true
+  temporal: true
+  weight: percent
+  properties:
+    percent: number
+    capital_lei: number
+  clustering: true
+  since_version: 1
+
+ADMINISTRATOR:
+  description: Administrator or board member of a company
+  layer: business
+  from: [Person]
+  to: [Company]
+  directed: true
+  temporal: true
+  properties:
+    position: string
+  clustering: true
+  since_version: 1
+
+FAMILY:
+  description: Family or godparent tie
+  layer: family
+  from: [Person]
+  to: [Person]
+  directed: false
+  temporal: true
+  subtypes: [spouse, child, parent, sibling, in_law, nas]
+  clustering: true
+  since_version: 1
+
+AWARDED_BY:
+  description: The institution that awarded (and pays for) a contract
+  layer: money
+  from: [Contract]
+  to: [Institution]
+  directed: true
+  temporal: true
+  clustering: true
+  since_version: 1
+
+AWARDED_TO:
+  description: The company that won a contract
+  layer: money
+  from: [Contract]
+  to: [Company]
+  directed: true
+  temporal: true
+  properties:
+    role: { type: enum, values: [winner, subcontractor, consortium_member] }
+  clustering: true
+  since_version: 1

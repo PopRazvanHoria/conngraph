@@ -1,0 +1,18 @@
+# Schema version: bump it when the meaning of an existing type changes.
+# Adding a new type does not require a bump.
+version: 1
+
+# Layers group edge types. Analysis and views work on layers.
+layers:
+  political:
+    description: Party membership and public roles
+    color: "#3b6fd4"
+  business:
+    description: Company ownership and management
+    color: "#2a9d63"
+  family:
+    description: Family and godparent (nași) ties
+    color: "#d4813b"
+  money:
+    description: Public money flows (procurement contracts)
+    color: "#c23b5a"
