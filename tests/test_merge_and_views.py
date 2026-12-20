@@ -151,3 +151,41 @@ def test_group_names_link_to_party_notes(registry, tmp_path):
     assert "| [[Partidul Social Democrat\\|PSD]] |" in bill  # pipe escaped inside the table
     party = (tmp_path / "Party" / "Partidul Social Democrat.md").read_text(encoding="utf-8")
     assert "![Partidul Social Democrat|180](https://www.cdep.ro/aleg/psd.jpg)" in party
+
+
+def test_charts_are_written_and_embedded(registry, tmp_path):
+    from conngraph.export import charts
+    with GraphStore(":memory:", registry) as store:
+        store.import_data({
+            "nodes": [{"id": "party:a", "type": "Party", "label": "Partidul A"},
+                      {"id": "bill:1", "type": "Bill", "label": "PL-x 1-2024", "properties": {"number": "PL-x 1/2024"}},
+                      *[{"id": f"person:{i}", "type": "Person", "label": f"Deputat {i}"} for i in range(3)]],
+            "edges": [
+                *[{"type": "MEMBER_OF", "source": f"person:{i}", "target": "party:a", "valid_from": "2021-01",
+                   "evidence": EVIDENCE} for i in range(3)],
+                *[{"id": f"v{i}{k}", "type": "VOTED", "source": f"person:{i}", "target": "bill:1",
+                   "valid_from": d, "valid_to": d, "evidence": EVIDENCE,
+                   "properties": {"option": "for" if i else "against", "vote_id": k, "group": "PSD"}}
+                  for i in range(3) for k, d in (("1", "2024-03-05"), ("2", "2024-04-02"))],
+            ],
+        })
+        export_obsidian(store, tmp_path)
+    folder = tmp_path / "_charts"
+    assert (folder / "party-a-members.svg").exists()
+    assert {p.name for p in folder.glob("bill-1-vote-*.svg")} == {"bill-1-vote-1.svg", "bill-1-vote-2.svg"}
+    assert "![[party-a-members.svg]]" in (tmp_path / "Party" / "Partidul A.md").read_text(encoding="utf-8")
+    assert "![[person-0-votes.svg]]" in (tmp_path / "Person" / "Deputat 0.md").read_text(encoding="utf-8")
+    svg = (folder / "bill-1-vote-1.svg").read_text(encoding="utf-8")
+    assert "<title>" in svg and "<desc>" in svg          # readable without seeing colors
+    assert charts.BLUE in svg and charts.RED in svg
+    with GraphStore(":memory:", registry) as store:
+        export_obsidian(store, tmp_path / "plain", with_charts=False)
+    assert not (tmp_path / "plain" / "_charts").exists()
+
+
+def test_bars_round_only_the_data_end():
+    from conngraph.export import charts
+    svg = charts.stacked_bars([("A", {"for": 3, "against": 1})], charts.vote_segments(), "t", tip="for", percent=True)
+    assert svg.count("<path") == 1   # the last segment: rounded end
+    assert svg.count("<rect") >= 3   # frame, square first segment, legend swatches
+    assert ">75%<" in svg

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -18,6 +19,7 @@ import yaml
 
 from ..models import Edge, Node, format_date
 from ..store import GraphStore
+from . import charts
 
 _BAD_CHARS = re.compile(r'[\\/:*?"<>|#^\[\]]')
 _LONG_PROPERTIES = ("summary",)  # shown in the note body instead of the frontmatter
@@ -186,6 +188,84 @@ def _photo_markdown(node: Node, mode: str, out_dir: Path, photo_cache: Path | No
     return [f"![[{target.name}|180]]", *caption]
 
 
+CHART_FOLDER = "_charts"
+
+
+def _chart_name(node: Node, kind: str) -> str:
+    return f"{_BAD_CHARS.sub('-', node.id).replace(':', '-')}-{kind}.svg"
+
+
+def _write_chart(out_dir: Path, name: str, svg: str) -> str:
+    folder = out_dir / CHART_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(svg, encoding="utf-8")
+    return f"![[{name}]]"
+
+
+def _vote_charts(node: Node, edges: list[Edge], out_dir: Path) -> dict[str, str]:
+    """vote_id -> embed of a chart: each group's split for / abstain / not voting / against."""
+    embeds = {}
+    by_vote: dict[str, list[Edge]] = defaultdict(list)
+    for edge in edges:
+        by_vote[str(edge.properties.get("vote_id", ""))].append(edge)
+    for vote_id, members in by_vote.items():
+        groups: dict[str, Counter] = defaultdict(Counter)
+        for e in members:
+            groups[str(e.properties.get("group") or "—")][e.properties.get("option")] += 1
+        rows = sorted(groups.items(), key=lambda kv: -sum(kv[1].values()))
+        overall = Counter(e.properties.get("option") for e in members)
+        first = members[0]
+        svg = charts.stacked_bars(
+            [(g, dict(c)) for g, c in rows], charts.vote_segments(),
+            title=f"Vote of {first.valid_from}: {first.properties.get('subject') or 'recorded vote'}",
+            subtitle=(f"Share of each group's deputies · overall {overall['for']} for, {overall['against']} against, "
+                      f"{overall['abstain']} abstain, {overall['not_voting']} not voting · number = share 'for'"),
+            tip="for", percent=True)
+        embeds[vote_id] = _write_chart(out_dir, _chart_name(node, f"vote-{vote_id}"), svg)
+    return embeds
+
+
+def _membership_chart(node: Node, edges: list[Edge], out_dir: Path) -> str | None:
+    """How many members of this party appear in the data, month by month."""
+    dated = [e for e in edges if e.valid_from]
+    if len(dated) < 2:
+        return None
+    start = min(e.valid_from for e in dated)[:7]
+    end = max((e.effective_to or "9999") for e in dated)
+    end = min(end, date.today().isoformat())[:7]
+    months = []
+    year, month = int(start[:4]), int(start[5:7])
+    while f"{year:04d}-{month:02d}" <= end:
+        months.append(f"{year:04d}-{month:02d}")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    if len(months) < 3:
+        return None
+    points = [(m, sum(1 for e in dated if e.active_at(f"{m}-15"))) for m in months]
+    peak = max(v for _, v in points)
+    if peak < 2:
+        return None
+    # Party history only comes from the profiles of recent legislatures: start where the data
+    # does (a quarter of the peak), so the line does not show missing coverage as "few members".
+    first = next(i for i, (_, v) in enumerate(points) if v >= peak / 4)
+    points = points[first:]
+    if len(points) < 3:
+        return None
+    svg = charts.line_chart(
+        points, title=f"Members of Parliament in {node.label}, by month",
+        subtitle=f"MPs in this data (deputies and senators on tax bills since 2021) · data from {points[0][0]}",
+        year_ticks=True)
+    return _write_chart(out_dir, _chart_name(node, "members"), svg)
+
+
+def _person_vote_chart(node: Node, edges: list[Edge], out_dir: Path) -> str | None:
+    counts = Counter(e.properties.get("option") for e in edges if e.type == "VOTED")
+    if sum(counts.values()) < 2:
+        return None
+    svg = charts.split_bar(dict(counts), charts.vote_segments(),
+                           title=f"Votes on tax bills: {sum(counts.values())} recorded votes")
+    return _write_chart(out_dir, _chart_name(node, "votes"), svg)
+
+
 def export_obsidian(
     store: GraphStore,
     out_dir: str | Path,
@@ -196,6 +276,7 @@ def export_obsidian(
     exclude_types: Iterable[str] | None = None,
     photos: str = "remote",
     photo_cache: str | Path | None = None,
+    with_charts: bool = True,
 ) -> int:
     if photos not in PHOTO_MODES:
         raise ValueError(f"photos must be one of {PHOTO_MODES}")
@@ -207,7 +288,11 @@ def export_obsidian(
 
     lines: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     summarized: dict[str, dict[str, list[Edge]]] = defaultdict(lambda: defaultdict(list))
+    outgoing: dict[str, list[Edge]] = defaultdict(list)
+    incoming: dict[str, list[Edge]] = defaultdict(list)
     for edge in store.iter_edges(types=types, layers=layers, at=at, window=window, exclude_types=exclude_types):
+        outgoing[edge.source].append(edge)
+        incoming[edge.target].append(edge)
         et = registry.edge_types[edge.type]
         forward = "→" if et.directed else "↔"
         backward = "←" if et.directed else "↔"
@@ -226,6 +311,13 @@ def export_obsidian(
         body = ["---", yaml.safe_dump(front, allow_unicode=True, sort_keys=False).strip(), "---",
                 "", f"# {node.label}", ""]
         body += _photo_markdown(node, photos, out_dir, Path(photo_cache) if photo_cache else None)
+        if with_charts and node.type == "Party":
+            members = [e for e in incoming.get(node.id, []) if e.type == "MEMBER_OF"]
+            if (embed := _membership_chart(node, members, out_dir)):
+                body += [embed, ""]
+        if with_charts and node.type == "Person":
+            if (embed := _person_vote_chart(node, outgoing.get(node.id, []), out_dir)):
+                body += [embed, ""]
         for key in _LONG_PROPERTIES:
             if node.properties.get(key):
                 body += [f"> {node.properties[key]}", ""]
@@ -237,7 +329,10 @@ def export_obsidian(
                     body += [f"### {layer}", *sorted(layers_here[layer]), ""]
         for edge_type, edges in summarized.get(node.id, {}).items():
             spec = registry.edge_types[edge_type].style["summarize_at_target"]
-            body += [f"## {edge_type}", "", *_tallies(edges, spec.get("per", "id"), list(spec.get("by", [])), link)]
+            body += [f"## {edge_type}", ""]
+            if with_charts and edge_type == "VOTED":
+                body += [*_vote_charts(node, edges, out_dir).values(), ""]
+            body += _tallies(edges, spec.get("per", "id"), list(spec.get("by", [])), link)
         if not layers_here and node.id not in summarized:
             body.append("*No connections in this export.*")
         folder = out_dir / node.type

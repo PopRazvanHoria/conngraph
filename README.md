@@ -41,6 +41,7 @@ Then look at it:
 conngraph export obsidian exports/vault                         # everything; bills show vote tallies
 conngraph export obsidian exports/vault --exclude-types VOTED   # cleaner graph: initiators and parties only
 conngraph export obsidian exports/vault --photos download       # save MP photos into the vault (offline)
+conngraph export obsidian exports/vault --no-charts             # without the SVG charts
 conngraph export gexf exports/taxation.gexf --layers legislative,political
 
 # the summary report, with [[links]] to the notes, inside the vault

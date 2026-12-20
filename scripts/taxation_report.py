@@ -17,7 +17,13 @@ from collections import Counter, defaultdict
 from datetime import date
 
 from conngraph import GraphStore, Registry
-from conngraph.export.obsidian import file_names, link_index, make_linker
+from pathlib import Path
+
+from conngraph.export import charts
+from conngraph.export.obsidian import CHART_FOLDER, file_names, link_index, make_linker
+
+LAW = charts.Segment("law", "became law", charts.BLUE)
+NOT_LAW = charts.Segment("other", "not (yet) law", charts.CONTEXT)
 from conngraph.sources.common import GOVERNMENT_ID
 
 
@@ -53,6 +59,16 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         names = file_names(all_nodes)
         link_value = make_linker(store, link_index(all_nodes, names))
         nodes_by_id = {}
+
+        chart_dir = Path(args.out).parent / CHART_FOLDER if args.out else None
+
+        def chart(name: str, svg: str) -> None:
+            """Write the chart into the vault and embed it (only when writing into a vault)."""
+            if chart_dir is None:
+                return
+            chart_dir.mkdir(parents=True, exist_ok=True)
+            (chart_dir / name).write_text(svg, encoding="utf-8")
+            print(f"![[{name}]]\n")
 
         def group(name: str, in_table: bool = True) -> str:
             return link_value("VOTED", "group", name, in_table)
@@ -96,6 +112,25 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
             who = link(GOVERNMENT_ID) if kind == "government" else "MPs (parliament)" if kind == "parliament" else kind
             print(f"| {who} | {len(items)} | {laws} | {laws / len(items):.0%} |")
 
+        kinds = [("government", "Government"), ("parliament", "MPs")]
+        print()
+        chart("taxation-initiators.svg", charts.stacked_bars(
+            [(name, {"law": sum(1 for b in by_type.get(k, []) if b.properties.get("law")),
+                     "other": sum(1 for b in by_type.get(k, []) if not b.properties.get("law"))})
+             for k, name in kinds],
+            [LAW, NOT_LAW], title="Who gets tax bills passed",
+            subtitle="Tax bills registered in the Chamber since 2021 · number = share that became law",
+            tip="law", percent=True))
+        years = sorted({(b.properties.get("registered") or "")[:4] for b in bills.values()} - {""})
+        chart("taxation-bills-per-year.svg", charts.stacked_columns(
+            years,
+            [(charts.Segment("government", "Government", charts.BLUE),
+              [sum(1 for b in by_type.get("government", []) if b.properties.get("registered", "").startswith(y)) for y in years]),
+             (charts.Segment("parliament", "MPs", charts.ORANGE),
+              [sum(1 for b in by_type.get("parliament", []) if b.properties.get("registered", "").startswith(y)) for y in years])],
+            title="Tax bills registered per year, by initiator",
+            subtitle="Chamber of Deputies · the last year is not over yet"))
+
         ordinances = [b for b in by_type.get("government", [])
                       if re.search(r"Ordonan", b.properties.get("title", ""))]
         lags = [_days(b.properties["registered"], b.properties["law_date"]) for b in ordinances
@@ -133,6 +168,14 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
             grp = ", ".join(group(g) for g, _ in groups[pid].most_common())
             print(f"| {label} | {grp} | {n} | {passed[pid]} |")
 
+        top = per_person.most_common(args.top)
+        print()
+        chart("taxation-top-mps.svg", charts.stacked_bars(
+            [((people[pid].label if pid in people else pid), {"law": passed[pid], "other": n - passed[pid]})
+             for pid, n in top],
+            [LAW, NOT_LAW], title=f"The {len(top)} MPs who proposed the most tax bills",
+            subtitle="Bills each MP initiated or co-signed · number = total bills"))
+
         group_bills: Counter = Counter()
         for bill_id in {e.target for e in initiated if e.source.startswith("person:")}:
             for g in {e.properties.get("group") for e in initiated
@@ -147,6 +190,13 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         tally: dict[str, Counter] = defaultdict(Counter)
         for v in finals:
             tally[v.properties.get("group") or "?"][v.properties["option"]] += 1
+        main_groups = sorted((kv for kv in tally.items() if sum(kv[1].values()) >= 100),
+                             key=lambda kv: -kv[1]["for"] / sum(kv[1].values()))
+        chart("taxation-group-votes.svg", charts.stacked_bars(
+            [(g, dict(c)) for g, c in main_groups], charts.vote_segments(),
+            title="How the groups vote on tax bills",
+            subtitle="Final votes in the Chamber since 2021, groups with 100+ votes · number = share 'for'",
+            tip="for", percent=True))
         print("| group | for | against | abstain | not voting | share 'for' |")
         print("|---|---|---|---|---|---|")
         for g, c in sorted(tally.items(), key=lambda kv: -sum(kv[1].values())):
