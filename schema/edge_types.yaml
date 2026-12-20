@@ -91,3 +91,35 @@ AWARDED_TO:
     role: { type: enum, values: [winner, subcontractor, consortium_member] }
   clustering: true
   since_version: 1
+
+INITIATED:
+  description: Proposed a bill (an MP, or the Government as an institution)
+  layer: legislative
+  from: [Person, Institution]
+  to: [Bill]
+  directed: true
+  temporal: true
+  properties:
+    group: string
+  clustering: true
+  since_version: 1
+
+VOTED:
+  description: How a member of Parliament voted on a bill, in one recorded vote
+  layer: legislative
+  from: [Person]
+  to: [Bill]
+  directed: true
+  temporal: true
+  properties:
+    option: { type: enum, values: [for, against, abstain, not_voting], required: true }
+    vote_id: { type: string, required: true }
+    subject: string
+    group: string
+    chamber: { type: enum, values: [deputies, senate] }
+  # Hundreds of voters per bill: a hub, so keep it out of community detection
+  # (co-voting similarity will be derived from it instead).
+  clustering: false
+  # Exports show a per-vote tally on the bill instead of one line per voter.
+  style: { summarize_at_target: { per: vote_id, by: [group, option] } }
+  since_version: 1

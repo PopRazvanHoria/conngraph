@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "conngraph"
-version = "0.1.0"
+version = "0.2.0"
 description = "A time-aware graph of documented connections between public figures, companies and institutions"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "networkx>=3.2",
     "PyYAML>=6.0",
+    "beautifulsoup4>=4.12",
+    "truststore>=0.9",
 ]
 
 [project.optional-dependencies]

@@ -6,8 +6,10 @@ institutions. The first domain is Romanian politics.
 Every edge has a source, a confidence level and dates, so you can ask what the network looked like
 on any day, and see which ties formed and which ones broke. See [SPEC.md](SPEC.md) for the full design.
 
-> **Status: iteration 1 (the foundation).** Schema registry, storage, time model, import, Gephi and
-> Obsidian exports. No real data yet: `data/sample/fictional.json` is invented, for development only.
+> **Status: iteration 2: who decides taxation.** Real data from the Romanian Chamber of Deputies:
+> Fiscal Code and fiscal-budget bills since 2021, who initiated them (Government or which MPs),
+> how every deputy voted, and their dated party membership. Plus OpenSanctions for identities.
+> `data/sample/fictional.json` stays as invented data for development and tests.
 
 ## Setup
 
@@ -16,6 +18,29 @@ python -m venv .venv
 .venv/Scripts/activate        # Windows (on macOS/Linux: source .venv/bin/activate)
 pip install -e ".[dev]"
 pytest
+```
+
+## Get the taxation data
+
+```bash
+conngraph fetch cdep                 # tax bills since 2021 + votes + profiles (~25 min the first time)
+conngraph fetch cdep --limit 5       # quick try: the 5 most recent bills
+conngraph fetch cdep --since 2016 --terms "Codul fiscal" "TVA"
+conngraph fetch opensanctions        # only the deputies' identities and terms
+conngraph stats
+```
+
+- Pages are downloaded politely (1 per second) and **cached in `raw/`**, so the next run is fast and
+  the source is not hit again. `--refresh` downloads again.
+- Each run writes import files to `data/imports/` and imports them into `data/graph.db`.
+- Real data stays out of git: `raw/`, `data/imports/` and `data/*.db` are ignored.
+
+Then look at it:
+
+```bash
+conngraph export obsidian exports/vault                         # everything; bills show vote tallies
+conngraph export obsidian exports/vault --exclude-types VOTED   # cleaner graph: initiators and parties only
+conngraph export gexf exports/taxation.gexf --layers legislative,political
 ```
 
 ## Usage
@@ -33,8 +58,9 @@ conngraph export obsidian exports/vault --layers business,family
 
 - **Gephi:** open the `.gexf` file and enable the timeline (Window → Timeline). Edges carry `layer`,
   `relation`, `confidence` and `source_url` attributes for filtering and coloring.
-- **Obsidian:** open the output folder as a vault. The graph view shows the network, and each note
-  lists its connections by layer, with dates and source links.
+- **Obsidian:** choose *Open folder as vault* and pick the export folder itself (not a new vault
+  inside it). Nodes are colored by type. Each note lists its connections by layer, with dates and
+  source links; a bill note shows a table per vote (party group × for/against/abstain).
 
 ## Adding a new kind of relationship
 

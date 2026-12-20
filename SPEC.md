@@ -35,6 +35,7 @@ Nodes are things with an identity. Relationships are never node attributes; they
 | `Party`       | political party                             | abbreviation, founded, dissolved      |
 | `Institution` | ministry, city hall, county council, …      | level, county                         |
 | `Contract`    | public procurement award                    | value_lei, signed, cpv, seap_id       |
+| `Bill`        | a legislative file in Parliament            | number, registered, initiative_type, law, law_date |
 
 Contracts are nodes because a contract connects several parties (authority, winner, subcontractors).
 
@@ -53,6 +54,8 @@ Node ids are stable, readable strings with a type prefix, e.g. `person:ana-exemp
 | `FAMILY`        | Person ↔ Person             | family    | spouse, child, sibling, naș, … |
 | `AWARDED_BY`    | Contract → Institution      | money     | who paid                       |
 | `AWARDED_TO`    | Contract → Company          | money     | who won                        |
+| `INITIATED`     | Person/Institution → Bill   | legislative | proposed the bill (MPs, or the Government) |
+| `VOTED`         | Person → Bill               | legislative | one recorded vote: for, against, abstain, not voting |
 
 The full, authoritative definitions are in `schema/edge_types.yaml`.
 
@@ -132,9 +135,23 @@ sources ──► raw documents ──► extractors ──► entity resolution
 ```
 
 - **Sources are plugins.** Each produces raw documents and normalized nodes and edges. A new source never touches the core.
-- **Entity resolution** (planned): deciding that "Ion Popescu" in an ANI declaration and in the ONRC
-  registry is the same person, using county, birth year, roles and co-occurring entities. Merges are
-  recorded, never silent.
+- **Entity resolution:** deciding that "Ion Popescu" in two sources is the same person. Today: node ids
+  from stable external ids (Wikidata via OpenSanctions), and OpenSanctions' links from each person to
+  their cdep.ro profile in every legislature. When two sources describe the same node, they are
+  **merged**: the first label is kept, other spellings become aliases, properties are combined.
+  Planned: matching by name, birth date and county for sources without shared ids (senators, ANI, ONRC).
+
+### 5.1 Sources so far
+
+| Source | What it gives | Notes |
+|--------|---------------|-------|
+| OpenSanctions `ro_cdep_deputies` (FtM) | deputies 2004–today, birth dates, Wikidata ids, dated terms, cdep.ro ids | party list is undated, so not used; free for non-commercial use (CC BY-NC 4.0) |
+| cdep.ro bill search + bill pages | bills on the Fiscal Code and fiscal-budget measures: initiators (with parliamentary group), Government vs MPs, stage, resulting law | `--since`, `--terms` choose the scope |
+| cdep.ro nominal votes | every deputy's vote and group at the time | Chamber votes only; Senate votes are on senat.ro (not yet) |
+| cdep.ro profiles | **dated** party membership (month precision), mandate start | memberships still open when a legislature ended get `end_reason: unknown`, `last_seen` = end of legislature |
+
+Known gaps: which minister drafted a Government bill (needs the signatures on the ordinance text);
+laws adopted when the Government "assumes responsibility" have no vote on the text; Senate votes.
 
 ---
 
@@ -192,8 +209,8 @@ Obsidian export (one note per node) are the views.
 
 | Iteration | Scope                                                                                      |
 |-----------|--------------------------------------------------------------------------------------------|
-| **1**     | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
-| 2         | First real source (cdep.ro: deputies, parties, roles), raw document store                  |
+| 1 ✓       | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
+| **2** ✓   | Taxation: OpenSanctions deputies, cdep.ro tax bills, initiators, nominal votes, dated party membership; cached raw documents; node merging; colored Obsidian vault with vote tallies |
 | 3         | Entity resolution; company data (ONRC open data on data.gov.ro)                            |
 | 4         | ANI declarations (PDF extraction); SEAP contracts                                          |
 | 5         | Analysis: clusters per layer and snapshot, cluster tracking, cluster cards                 |

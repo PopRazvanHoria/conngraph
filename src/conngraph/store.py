@@ -163,8 +163,31 @@ class GraphStore:
             "schema_version": self.registry.version, "now": _now(),
         })
 
+    @staticmethod
+    def merge_nodes(old: Node, new: Node) -> Node:
+        """Combine what two sources say about the same node.
+
+        The first label is kept and other labels become aliases; properties are combined,
+        and a non-empty new value replaces an old one.
+        """
+        aliases = list(dict.fromkeys(
+            [*old.aliases, *([new.label] if new.label != old.label else []), *new.aliases]
+        ))
+        aliases = [a for a in aliases if a != old.label]
+        properties = {**old.properties, **{k: v for k, v in new.properties.items() if v is not None}}
+        return Node(old.id, old.type, old.label, properties, aliases)
+
+    def _merge_with_stored(self, node: Node) -> tuple[Node, list[str]]:
+        stored = self.get_node(node.id)
+        if stored is None:
+            return node, []
+        if stored.type != node.type:
+            return node, [f"node {node.id}: already stored as {stored.type}, cannot become {node.type}"]
+        return self.merge_nodes(stored, node), []
+
     def upsert_node(self, node: Node) -> None:
-        errors = self.registry.validate_node(node)
+        node, errors = self._merge_with_stored(node)
+        errors += self.registry.validate_node(node)
         if errors:
             raise ValidationError(errors)
         with self.conn:
@@ -184,7 +207,7 @@ class GraphStore:
         Every problem in the whole file is reported at once, and nothing is written if any exist.
         """
         errors: list[str] = []
-        nodes: list[Node] = []
+        by_id: dict[str, Node] = {}
         edges: list[Edge] = []
         for i, raw in enumerate(data.get("nodes") or []):
             try:
@@ -192,7 +215,17 @@ class GraphStore:
             except ValueError as exc:
                 errors.append(f"nodes[{i}]: {exc}")
                 continue
-            errors += self.registry.validate_node(node)
+            if node.id in by_id:
+                if by_id[node.id].type != node.type:
+                    errors.append(f"nodes[{i}]: {node.id} appears with two types")
+                    continue
+                by_id[node.id] = self.merge_nodes(by_id[node.id], node)
+            else:
+                by_id[node.id] = node
+        nodes = []
+        for node in by_id.values():
+            node, problems = self._merge_with_stored(node)
+            errors += problems + self.registry.validate_node(node)
             nodes.append(node)
         pending = {n.id: n.type for n in nodes}
         for i, raw in enumerate(data.get("edges") or []):
@@ -252,6 +285,7 @@ class GraphStore:
         at: str | None = None,
         window: tuple[str, str] | None = None,
         clustering_only: bool = False,
+        exclude_types: Iterable[str] | None = None,
     ) -> Iterator[Edge]:
         """Edges filtered by type, layer and time.
 
@@ -269,6 +303,8 @@ class GraphStore:
         if clustering_only:
             clustered = {n for n, et in self.registry.edge_types.items() if et.clustering}
             wanted = clustered if wanted is None else wanted & clustered
+        if exclude_types:
+            wanted = (set(self.registry.edge_types) if wanted is None else wanted) - set(exclude_types)
 
         clauses, params = [], []
         if wanted is not None:

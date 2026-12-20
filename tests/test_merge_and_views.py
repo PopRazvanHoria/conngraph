@@ -1,0 +1,87 @@
+"""Merging nodes from several sources, type filters, and the Obsidian vote tally and colors."""
+
+import json
+
+import pytest
+
+from conngraph import GraphStore, Node, ValidationError
+from conngraph.export.obsidian import export_obsidian
+
+EVIDENCE = [{"url": "https://example.org/demo", "doc_type": "fictional"}]
+
+
+def test_sources_merge_instead_of_overwriting(registry):
+    with GraphStore(":memory:", registry) as store:
+        store.import_data({"nodes": [{"id": "person:x", "type": "Person", "label": "Ana Exemplu",
+                                      "properties": {"birth_date": "1972-05-21"}}]})
+        store.import_data({"nodes": [{"id": "person:x", "type": "Person", "label": "Exemplu Ana",
+                                      "properties": {"county": "Demo", "birth_date": None}}]})
+        node = store.get_node("person:x")
+        assert node.label == "Ana Exemplu"          # first label kept
+        assert node.aliases == ["Exemplu Ana"]       # the other spelling is an alias
+        assert node.properties == {"birth_date": "1972-05-21", "county": "Demo"}
+
+
+def test_duplicate_nodes_in_one_import_merge(registry):
+    with GraphStore(":memory:", registry) as store:
+        store.import_data({"nodes": [
+            {"id": "person:x", "type": "Person", "label": "A", "properties": {"birth_year": 1970}},
+            {"id": "person:x", "type": "Person", "label": "A", "properties": {"county": "Demo"}},
+        ]})
+        assert store.get_node("person:x").properties == {"birth_year": 1970, "county": "Demo"}
+
+
+def test_node_cannot_change_type(registry):
+    with GraphStore(":memory:", registry) as store:
+        store.upsert_node(Node("x", "Person", "X"))
+        with pytest.raises(ValidationError, match="already stored as Person"):
+            store.upsert_node(Node("x", "Company", "X"))
+
+
+@pytest.fixture
+def vote_store(registry):
+    data = {
+        "nodes": [
+            {"id": "bill:1", "type": "Bill", "label": "PL-x 1-2024 Test bill", "properties": {"number": "PL-x 1/2024"}},
+            *[{"id": f"person:{i}", "type": "Person", "label": f"Deputat {i}"} for i in range(4)],
+            {"id": "party:a", "type": "Party", "label": "Partidul A"},
+        ],
+        "edges": [
+            *[{"id": f"v{i}", "type": "VOTED", "source": f"person:{i}", "target": "bill:1",
+               "valid_from": "2024-03-05", "valid_to": "2024-03-05", "evidence": EVIDENCE,
+               "properties": {"option": opt, "vote_id": "500", "group": grp, "subject": "Vot final"}}
+              for i, (opt, grp) in enumerate([("for", "PSD"), ("for", "PSD"), ("against", "PNL"), ("abstain", "PNL")])],
+            {"type": "MEMBER_OF", "source": "person:0", "target": "party:a", "valid_from": "2020", "evidence": EVIDENCE},
+        ],
+    }
+    with GraphStore(":memory:", registry) as store:
+        store.import_data(data)
+        yield store
+
+
+def test_exclude_types(vote_store):
+    assert {e.type for e in vote_store.iter_edges(exclude_types=["VOTED"])} == {"MEMBER_OF"}
+    assert {e.type for e in vote_store.iter_edges(layers=["legislative"], exclude_types=["VOTED"])} == set()
+
+
+def test_obsidian_tallies_votes_on_the_bill(vote_store, tmp_path):
+    export_obsidian(vote_store, tmp_path)
+    bill = next((tmp_path / "Bill").glob("*.md")).read_text(encoding="utf-8")
+    assert "## VOTED" in bill
+    assert "| group | abstain | against | for | total |" in bill
+    assert "| PSD |  |  | 2 | 2 |" in bill
+    assert "| **total** | 1 | 1 | 2 | 4 |" in bill
+    assert "[[Deputat" not in bill  # no line per voter on the bill
+    deputy = (tmp_path / "Person" / "Deputat 0.md").read_text(encoding="utf-8")
+    assert "**VOTED** → [[PL-x 1-2024 Test bill]] · 2024-03-05 · option: for" in deputy
+
+
+def test_obsidian_colors_nodes_by_type(vote_store, tmp_path):
+    settings = tmp_path / ".obsidian" / "graph.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({"showTags": True}), encoding="utf-8")
+    export_obsidian(vote_store, tmp_path)
+    saved = json.loads(settings.read_text(encoding="utf-8"))
+    assert saved["showTags"] is True  # the user's own settings are kept
+    person = next(g for g in saved["colorGroups"] if g["query"] == "tag:#Person")
+    assert person["color"]["rgb"] == int("3b6fd4", 16)

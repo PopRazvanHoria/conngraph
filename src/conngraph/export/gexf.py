@@ -26,15 +26,22 @@ def build_graph(
     layers: Iterable[str] | None = None,
     at: str | None = None,
     window: tuple[str, str] | None = None,
+    types: Iterable[str] | None = None,
+    exclude_types: Iterable[str] | None = None,
 ) -> nx.MultiDiGraph:
     registry = store.registry
     graph = nx.MultiDiGraph()
     for node in store.iter_nodes():
         attrs = {"label": node.label, "node_type": node.type}
         attrs.update({f"p_{k}": v for k, v in node.properties.items()})
-        graph.add_node(node.id, **_scalars(attrs))
+        color = str(registry.node_types[node.type].style.get("color", "")).lstrip("#")
+        viz = {}
+        if len(color) == 6:
+            viz = {"viz": {"color": {"r": int(color[0:2], 16), "g": int(color[2:4], 16),
+                                     "b": int(color[4:6], 16), "a": 1.0}}}
+        graph.add_node(node.id, **_scalars(attrs), **viz)
 
-    for edge in store.iter_edges(layers=layers, at=at, window=window):
+    for edge in store.iter_edges(types=types, layers=layers, at=at, window=window, exclude_types=exclude_types):
         et = registry.edge_types[edge.type]
         attrs = {
             "id": edge.id,

@@ -28,9 +28,43 @@ def _filters(args: argparse.Namespace) -> dict:
         raise SystemExit("error: --from and --to go together")
     return {
         "layers": args.layers.split(",") if args.layers else None,
+        "types": args.types.split(",") if args.types else None,
+        "exclude_types": args.exclude_types.split(",") if args.exclude_types else None,
         "at": args.at,
         "window": (args.start, args.end) if args.start else None,
     }
+
+
+def _write_import(data: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"wrote {len(data['nodes'])} nodes, {len(data['edges'])} edges to {path}")
+
+
+def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
+    """Download a source (cached under raw/), write its import file, then import it."""
+    from .sources import cdep, opensanctions
+    from .sources.fetch import Fetcher
+
+    raw = Path(args.raw)
+    os_fetcher = Fetcher(raw / "opensanctions", delay=args.delay, refresh=args.refresh)
+    os_path = opensanctions.download(os_fetcher)
+    os_data = opensanctions.to_import(opensanctions.read_entities(os_path))
+    outputs = [(Path(args.out_dir) / "opensanctions.json", os_data)]
+
+    if args.source == "cdep":
+        known = opensanctions.load_cdep_map(os_path)
+        fetcher = Fetcher(raw / "cdep", delay=args.delay, refresh=args.refresh)
+        data = cdep.crawl(fetcher, known, terms=args.terms or cdep.DEFAULT_TERMS, since=args.since,
+                          limit=args.limit, profiles=not args.no_profiles)
+        print(f"cdep.ro: {fetcher.downloaded} pages downloaded, {fetcher.cached} from cache")
+        outputs.append((Path(args.out_dir) / "cdep.json", data))
+
+    for path, data in outputs:
+        _write_import(data, path)
+        if not args.no_import:
+            nodes, edges = store.import_data(data)
+            print(f"imported {nodes} nodes, {edges} edges from {path.name}")
 
 
 def _print_errors(errors: list[str]) -> None:
@@ -60,6 +94,22 @@ def main(argv: list[str] | None = None) -> int:
     p_export.add_argument("--at", help="only ties active on this date (YYYY, YYYY-MM or YYYY-MM-DD)")
     p_export.add_argument("--from", dest="start", help="window start")
     p_export.add_argument("--to", dest="end", help="window end")
+    p_export.add_argument("--types", help="only these edge types, comma-separated")
+    p_export.add_argument("--exclude-types", help="leave out these edge types, e.g. VOTED")
+
+    p_fetch = sub.add_parser("fetch", help="download a source, write its import file and import it")
+    p_fetch.add_argument("source", choices=["opensanctions", "cdep"],
+                         help="opensanctions: Romanian deputies; cdep: tax bills, initiators, votes, parties "
+                              "(also imports opensanctions first, to recognise people)")
+    p_fetch.add_argument("--since", type=int, default=2021, help="cdep: bills registered from this year (default 2021)")
+    p_fetch.add_argument("--terms", nargs="+", help="cdep: search terms (default: 'Codul fiscal' 'fiscal-bugetare')")
+    p_fetch.add_argument("--limit", type=int, help="cdep: only the N most recent bills (for a quick try)")
+    p_fetch.add_argument("--no-profiles", action="store_true", help="cdep: skip deputy profiles (no party membership)")
+    p_fetch.add_argument("--delay", type=float, default=1.0, help="seconds between requests (default 1)")
+    p_fetch.add_argument("--refresh", action="store_true", help="download again even if cached")
+    p_fetch.add_argument("--no-import", action="store_true", help="only write the import files")
+    p_fetch.add_argument("--raw", default="raw", help="where raw documents are kept (default raw/)")
+    p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
     args = parser.parse_args(argv)
     try:
@@ -73,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "import":
                 nodes, edges = store.import_data(_load_json(args.file))
                 print(f"imported {nodes} nodes, {edges} edges into {args.db}")
+            elif args.command == "fetch":
+                _fetch(args, store)
             elif args.command == "stats":
                 print(json.dumps(store.stats(), indent=2, ensure_ascii=False))
             elif args.command == "export":

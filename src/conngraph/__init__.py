@@ -5,4 +5,4 @@ from .registry import Registry, SchemaError, ValidationError
 from .store import GraphStore
 
 __all__ = ["Edge", "Evidence", "GraphStore", "Node", "Registry", "SchemaError", "ValidationError", "normalize_date"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -16,3 +16,6 @@ layers:
   money:
     description: Public money flows (procurement contracts)
     color: "#c23b5a"
+  legislative:
+    description: Who proposes laws and how they vote
+    color: "#7a4fc4"

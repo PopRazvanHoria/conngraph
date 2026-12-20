@@ -6,9 +6,12 @@ Person:
   description: A politician, a relative or a business partner
   properties:
     birth_year: integer
+    birth_date: date
     county: string
     is_public_figure: boolean
-  style: { shape: circle }
+    wikidata_id: string
+    opensanctions_id: string
+  style: { shape: circle, color: "#3b6fd4" }
   since_version: 1
 
 Company:
@@ -19,7 +22,7 @@ Company:
     dissolved: date
     caen: string
     county: string
-  style: { shape: square }
+  style: { shape: square, color: "#2a9d63" }
   since_version: 1
 
 Party:
@@ -29,7 +32,8 @@ Party:
     founded: date
     dissolved: date
     merged_into: string
-  style: { shape: diamond }
+    cdep_id: integer
+  style: { shape: diamond, color: "#d4813b" }
   since_version: 1
 
 Institution:
@@ -37,7 +41,7 @@ Institution:
   properties:
     level: { type: enum, values: [national, county, local], required: true }
     county: string
-  style: { shape: hexagon }
+  style: { shape: hexagon, color: "#8a8f98" }
   since_version: 1
 
 Contract:
@@ -48,5 +52,23 @@ Contract:
     cpv: string
     procedure: string
     seap_id: string
-  style: { shape: triangle }
+  style: { shape: triangle, color: "#c23b5a" }
+  since_version: 1
+
+Bill:
+  description: A legislative file in Parliament (a government bill or an MPs' proposal)
+  properties:
+    number: { type: string, required: true }
+    title: string
+    registered: date
+    initiative_type: { type: enum, values: [government, parliament, citizens, other] }
+    character: string
+    urgent: boolean
+    stage: string
+    law: string
+    law_date: date
+    summary: string
+    topic: string
+    cdep_idp: integer
+  style: { shape: square, color: "#7a4fc4" }
   since_version: 1
