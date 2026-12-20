@@ -85,3 +85,42 @@ def test_obsidian_colors_nodes_by_type(vote_store, tmp_path):
     assert saved["showTags"] is True  # the user's own settings are kept
     person = next(g for g in saved["colorGroups"] if g["query"] == "tag:#Person")
     assert person["color"]["rgb"] == int("3b6fd4", 16)
+
+
+PHOTO = "https://www.cdep.ro/parlamentari/l2020/Deputat0.JPG"
+
+
+@pytest.fixture
+def photo_store(registry):
+    with GraphStore(":memory:", registry) as store:
+        store.import_data({"nodes": [{"id": "person:Q1", "type": "Person", "label": "Deputat Unu", "properties": {
+            "photo_url": PHOTO, "photo_credit": "Camera Deputaților (cdep.ro)"}}]})
+        yield store
+
+
+def test_obsidian_shows_photo_from_source(photo_store, tmp_path):
+    export_obsidian(photo_store, tmp_path)
+    note = (tmp_path / "Person" / "Deputat Unu.md").read_text(encoding="utf-8")
+    assert f"![Deputat Unu|180]({PHOTO})" in note
+    assert "*Photo: Camera Deputaților (cdep.ro)*" in note
+    assert "photo_url" not in note.split("---")[1]  # not repeated in the frontmatter
+
+
+def test_obsidian_downloaded_photo_goes_into_vault(photo_store, tmp_path):
+    from conngraph.sources.fetch import Fetcher
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    doc_id = Fetcher.document_id(PHOTO)
+    (cache / f"{doc_id}.jpg").write_bytes(b"fake-jpeg")
+    (cache / f"{doc_id}.meta.json").write_text(json.dumps(
+        {"url": PHOTO, "sha256": "x", "retrieved_at": "2026-12-20T00:00:00+00:00"}), encoding="utf-8")
+    vault = tmp_path / "vault"
+    export_obsidian(photo_store, vault, photos="download", photo_cache=cache)
+    note = (vault / "Person" / "Deputat Unu.md").read_text(encoding="utf-8")
+    assert "![[person-Q1.jpg|180]]" in note
+    assert (vault / "_photos" / "person-Q1.jpg").read_bytes() == b"fake-jpeg"
+
+
+def test_obsidian_without_photos(photo_store, tmp_path):
+    export_obsidian(photo_store, tmp_path, photos="none")
+    assert "![" not in (tmp_path / "Person" / "Deputat Unu.md").read_text(encoding="utf-8")

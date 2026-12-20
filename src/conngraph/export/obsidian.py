@@ -117,6 +117,34 @@ def _write_settings(store: GraphStore, out_dir: Path) -> None:
     graph_file.write_text(json.dumps(settings, indent=2), encoding="utf-8")
 
 
+PHOTO_MODES = ("remote", "download", "none")
+PHOTO_FOLDER = "_photos"
+
+
+def _photo_markdown(node: Node, mode: str, out_dir: Path, photo_cache: Path | None) -> list[str]:
+    """The photo at the top of a note.
+
+    remote:   shown straight from the source site (nothing is downloaded).
+    download: saved once into raw/photos (cached) and copied into the vault, for offline use.
+    """
+    url = node.properties.get("photo_url")
+    if not url or mode == "none":
+        return []
+    credit = node.properties.get("photo_credit")
+    caption = [f"*Photo: {credit}*", ""] if credit else [""]
+    if mode == "remote":
+        return [f"![{node.label}|180]({url})", *caption]
+    from ..sources.fetch import Fetcher  # only needed when downloading
+
+    suffix = Path(url.split("?")[0]).suffix.lower() or ".jpg"
+    doc = Fetcher(photo_cache or Path("raw/photos")).get(url, suffix=suffix)
+    target = out_dir / PHOTO_FOLDER / f"{_BAD_CHARS.sub('-', node.id).replace(':', '-')}{suffix}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.stat().st_size != doc.path.stat().st_size:
+        target.write_bytes(doc.path.read_bytes())
+    return [f"![[{target.name}|180]]", *caption]
+
+
 def export_obsidian(
     store: GraphStore,
     out_dir: str | Path,
@@ -125,7 +153,11 @@ def export_obsidian(
     window: tuple[str, str] | None = None,
     types: Iterable[str] | None = None,
     exclude_types: Iterable[str] | None = None,
+    photos: str = "remote",
+    photo_cache: str | Path | None = None,
 ) -> int:
+    if photos not in PHOTO_MODES:
+        raise ValueError(f"photos must be one of {PHOTO_MODES}")
     out_dir = Path(out_dir)
     registry = store.registry
     nodes = list(store.iter_nodes())
@@ -147,9 +179,11 @@ def export_obsidian(
         front: dict[str, Any] = {"id": node.id, "type": node.type, "tags": [node.type]}
         if node.aliases:
             front["aliases"] = node.aliases
-        front.update({k: v for k, v in node.properties.items() if v is not None and k not in _LONG_PROPERTIES})
+        front.update({k: v for k, v in node.properties.items()
+                      if v is not None and k not in _LONG_PROPERTIES and k not in ("photo_url", "photo_credit")})
         body = ["---", yaml.safe_dump(front, allow_unicode=True, sort_keys=False).strip(), "---",
                 "", f"# {node.label}", ""]
+        body += _photo_markdown(node, photos, out_dir, Path(photo_cache) if photo_cache else None)
         for key in _LONG_PROPERTIES:
             if node.properties.get(key):
                 body += [f"> {node.properties[key]}", ""]

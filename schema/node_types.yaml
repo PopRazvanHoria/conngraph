@@ -11,6 +11,8 @@ Person:
     is_public_figure: boolean
     wikidata_id: string
     opensanctions_id: string
+    photo_url: string
+    photo_credit: string
   style: { shape: circle, color: "#3b6fd4" }
   since_version: 1
 

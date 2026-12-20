@@ -189,6 +189,11 @@ def parse_vote(html: str) -> dict[str, Any]:
 def parse_profile(html: str) -> dict[str, Any]:
     soup = _soup(html)
     heading = soup.find("h1", class_=re.compile("mp-profile-name"))
+    photo_box = soup.find(class_=re.compile("mp-profile-photo"))
+    photo = photo_box.find("img") if photo_box else None
+    photo_url = photo["src"] if photo is not None and photo.get("src") else None
+    if photo_url and photo_url.startswith("/"):
+        photo_url = BASE + photo_url
     page_text = clean(soup.get_text(" "))
     birth = re.search(r"\bn\.\s+(\d{1,2}\s+\w+\s+\d{4})", page_text)
     validated = re.search(r"data validării:\s*(\d{1,2}\s+\w+\s+\d{4})", page_text)
@@ -217,6 +222,7 @@ def parse_profile(html: str) -> dict[str, Any]:
         "birth_date": day_month_year(birth.group(1)) if birth else None,
         "mandate_start": day_month_year(validated.group(1)) if validated else None,
         "mandate_end": day_month_year(ended.group(1)) if ended else None,
+        "photo_url": photo_url,
         "parties": parties,
     }
 
@@ -384,6 +390,9 @@ def crawl(
                 people.nodes[person]["label"] = display_name(profile["name"])
             if profile["birth_date"]:
                 people.nodes[person]["properties"]["birth_date"] = profile["birth_date"]
+            if profile["photo_url"]:  # profiles are visited oldest legislature first: the newest photo wins
+                people.nodes[person]["properties"]["photo_url"] = profile["photo_url"]
+                people.nodes[person]["properties"]["photo_credit"] = "Camera Deputaților (cdep.ro)"
             # OpenSanctions already gives the terms of matched people; add the mandate for the rest.
             if person.startswith("person:cdep-") and profile["mandate_start"]:
                 chamber = SENATE_ID if cam == "1" else CHAMBER_ID

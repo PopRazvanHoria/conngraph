@@ -82,6 +82,7 @@ def test_parse_profile():
     assert profile["name"] == "Ana-Maria EXEMPLU"
     assert profile["birth_date"] == "1972-05-21"
     assert profile["mandate_start"] == "2020-12-21"
+    assert profile["photo_url"] == "https://www.cdep.ro/parlamentari/l2020/ExempluAna.JPG"
     assert [(p["cdep_id"], p["from"], p["to"]) for p in profile["parties"]] == [
         (27, None, "2021-11"), (1001, "2021-11", "2024-09"), (79, "2024-09", None)]
 
@@ -166,6 +167,8 @@ def test_crawl_output_passes_validation(registry, crawled):
         q1 = store.get_node("person:Q1")
         assert q1.label == "Ana-Maria Exemplu"
         assert q1.properties["birth_date"] == "1972-05-21"
+        assert q1.properties["photo_url"].endswith("/ExempluAna.JPG")
+        assert q1.properties["photo_credit"] == "Camera Deputaților (cdep.ro)"
         member_2022 = [e.target for e in store.iter_edges(types=["MEMBER_OF"], at="2022-06")
                        if e.source == "person:Q1"]
         assert member_2022 == []  # independent between Nov 2021 and Sep 2024
