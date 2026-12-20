@@ -85,6 +85,8 @@ def test_parse_profile():
     assert profile["photo_url"] == "https://www.cdep.ro/parlamentari/l2020/ExempluAna.JPG"
     assert [(p["cdep_id"], p["from"], p["to"]) for p in profile["parties"]] == [
         (27, None, "2021-11"), (1001, "2021-11", "2024-09"), (79, "2024-09", None)]
+    assert [p["logo_url"] for p in profile["parties"]] == [
+        "https://www.cdep.ro/x.jpg", None, "https://www.cdep.ro/y.png"]
 
 
 # ---- crawl -------------------------------------------------------------------------
@@ -252,3 +254,34 @@ def test_opensanctions_senate_dataset(registry):
     edge = data["edges"][0]
     assert edge["target"] == "inst:senatul-romaniei" and edge["properties"]["role"] == "senator"
     assert next(n for n in data["nodes"] if n["id"] == "person:Q9")["label"] == "Dan Fictiv"
+
+
+def _vote(person, group, day="2024-03-05"):
+    return {"type": "VOTED", "source": person, "target": "bill:1", "valid_from": day, "valid_to": day,
+            "properties": {"group": group, "option": "for", "vote_id": "1"}, "evidence": []}
+
+
+def _member(person, party, start="2020-12", end=None):
+    edge = {"type": "MEMBER_OF", "source": person, "target": party, "valid_from": start, "evidence": []}
+    if end:
+        edge["valid_to"] = end
+    return edge
+
+
+def test_group_labels_map_to_parties_only_when_clear():
+    names = {"party:psd": "Partidul Social Democrat", "party:pot": "Partidul Oamenilor Tineri",
+             "party:a": "Uniunea Elenă din România", "party:b": "Uniunea Polonezilor din România"}
+    edges = [_member("p1", "party:psd"), _member("p2", "party:psd"), _member("p3", "party:pot"),
+             _member("p4", "party:a"), _member("p5", "party:b"),
+             _member("p6", "party:psd", start="2019", end="2020-01")]  # left before the vote
+    edges += [_vote("p1", "PSD"), _vote("p2", "PSD"), _vote("p6", "PSD")]
+    edges += [_vote("p3", "UPR")]                                      # group, not the party's name
+    edges += [_vote("p4", "Minoritati"), _vote("p5", "Minoritati")]   # several parties
+    result = cdep.infer_group_parties(edges, names, min_count=1)
+    assert result == {"PSD": "party:psd"}
+
+
+def test_crawl_gives_parties_their_logo(crawled):
+    party = next(n for n in crawled["nodes"] if n["id"] == "party:cdep-79")
+    assert party["properties"]["logo_url"] == "https://www.cdep.ro/y.png"
+    assert party["properties"]["logo_credit"] == "Camera Deputaților (cdep.ro)"

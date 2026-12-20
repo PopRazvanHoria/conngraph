@@ -17,8 +17,10 @@ from typing import Any, Callable, Iterable
 
 from bs4 import BeautifulSoup, Tag
 
+from ..models import Edge
+
 from .common import (CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, clean, day_month_year, dotted_date,
-                     display_name, institution_node, month_year)
+                     display_name, institution_node, month_year, slug)
 from .fetch import Document, Fetcher
 from .opensanctions import cdep_key, name_key
 
@@ -211,11 +213,17 @@ def parse_profile(html: str) -> dict[str, Any]:
         if key in seen:
             continue
         seen.add(key)
+        row = link.find_parent("tr")
+        logo = row.find("img") if row is not None else None
+        logo_url = logo["src"] if logo is not None and logo.get("src") else None
+        if logo_url and logo_url.startswith("/"):
+            logo_url = BASE + logo_url
         parties.append({
             "cdep_id": party_id,
             "name": clean(link.get_text(" ")),
             "from": month_year(since.group(1)) if since else None,
             "to": month_year(until.group(1)) if until else None,
+            "logo_url": logo_url,
         })
     return {
         "name": clean(heading.get_text(" ")) if heading else None,
@@ -302,6 +310,54 @@ def _memberships(person: str, profile: dict, leg: str, doc: Document) -> list[di
             continue
         edges.append(edge)
     return edges
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[^A-Z]", "", slug(text).upper().replace("-", " ").replace(" ", ""))
+
+
+def _initials(name: str) -> str:
+    """Initials of the capitalized words: 'Alianța pentru Unirea Românilor' -> 'AUR'."""
+    return "".join(w[0] for w in clean(name).split() if w[:1].isupper())
+
+
+def _label_matches(label: str, party_name: str) -> bool:
+    letters = _letters(label)
+    initials = re.sub(r"[^A-Z]", "", slug(_initials(party_name)).upper())
+    return bool(letters) and (letters == initials or letters in _letters(party_name))
+
+
+def infer_group_parties(edges: list[dict], party_names: dict[str, str],
+                        min_share: float = 0.9, min_count: int = 50) -> dict[str, str]:
+    """Which party a parliamentary group label ("PSD") stands for: group label -> party node id.
+
+    cdep.ro writes the group on votes and initiatives but never maps it to a party. For each
+    vote or initiative, take the party the person belonged to on that day; a label maps to a
+    party only if nearly all its uses agree (min_share), it is used often (min_count), and the
+    label fits the party's name (initials or letters). Groups of several parties ("Minoritati"),
+    independents and alliance groups stay unlinked.
+    """
+    memberships: dict[str, list[Edge]] = {}
+    for raw in edges:
+        if raw["type"] == "MEMBER_OF":
+            edge = Edge.from_dict(raw)
+            memberships.setdefault(edge.source, []).append(edge)
+    counts: dict[str, dict[str, int]] = {}
+    for raw in edges:
+        group = (raw.get("properties") or {}).get("group")
+        if raw["type"] not in ("VOTED", "INITIATED") or not group or not raw.get("valid_from"):
+            continue
+        for membership in memberships.get(raw["source"], []):
+            if membership.active_at(raw["valid_from"]):
+                party_counts = counts.setdefault(group, {})
+                party_counts[membership.target] = party_counts.get(membership.target, 0) + 1
+    result = {}
+    for group, party_counts in counts.items():
+        party, top = max(party_counts.items(), key=lambda kv: kv[1])
+        total = sum(party_counts.values())
+        if top / total >= min_share and total >= min_count and _label_matches(group, party_names.get(party, "")):
+            result[group] = party
+    return result
 
 
 def crawl(
@@ -409,12 +465,25 @@ def crawl(
                 edges.append(role)
             for party in profile["parties"]:
                 if is_party(party):
-                    nodes.setdefault(f"party:cdep-{party['cdep_id']}", {
+                    node = nodes.setdefault(f"party:cdep-{party['cdep_id']}", {
                         "id": f"party:cdep-{party['cdep_id']}", "type": "Party", "label": party["name"],
                         "properties": {"cdep_id": party["cdep_id"]}})
+                    if party["logo_url"]:  # newest legislature last: its logo wins
+                        node["properties"]["logo_url"] = party["logo_url"]
+                        node["properties"]["logo_credit"] = "Camera Deputaților (cdep.ro)"
             edges += _memberships(person, profile, leg, doc)
             if i % 50 == 0:
                 log(f"  profiles {i}/{len(keys)}")
+
+    party_names = {k: n["label"] for k, n in nodes.items() if n["type"] == "Party"}
+    labels = infer_group_parties(edges, party_names)
+    for group, party in sorted(labels.items(), key=lambda kv: len(kv[0])):
+        props = nodes[party]["properties"]
+        props.setdefault("abbreviation", group)
+        aliases = nodes[party].setdefault("aliases", [])
+        if group not in aliases:
+            aliases.append(group)
+    log(f"group labels linked to parties: {', '.join(sorted(labels)) or 'none'}")
 
     log(f"people: {len(people.nodes)} ({people.by_name} senators matched by name, "
         f"{people.unresolved} not matched to OpenSanctions)")

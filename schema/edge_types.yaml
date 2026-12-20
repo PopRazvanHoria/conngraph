@@ -100,7 +100,9 @@ INITIATED:
   directed: true
   temporal: true
   properties:
-    group: string
+    # Parliamentary group at the time, e.g. "PSD". links_to: exports link it to the Party note
+    # whose abbreviation or alias matches.
+    group: { type: string, links_to: Party }
   clustering: true
   since_version: 1
 
@@ -115,7 +117,7 @@ VOTED:
     option: { type: enum, values: [for, against, abstain, not_voting], required: true }
     vote_id: { type: string, required: true }
     subject: string
-    group: string
+    group: { type: string, links_to: Party }
     chamber: { type: enum, values: [deputies, senate] }
   # Hundreds of voters per bill: a hub, so keep it out of community detection
   # (co-voting similarity will be derived from it instead).

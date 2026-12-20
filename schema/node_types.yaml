@@ -35,6 +35,8 @@ Party:
     dissolved: date
     merged_into: string
     cdep_id: integer
+    logo_url: string
+    logo_credit: string
   style: { shape: diamond, color: "#d4813b" }
   since_version: 1
 

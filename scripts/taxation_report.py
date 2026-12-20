@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from datetime import date
 
 from conngraph import GraphStore, Registry
-from conngraph.export.obsidian import file_names
+from conngraph.export.obsidian import file_names, link_index, make_linker
 from conngraph.sources.common import GOVERNMENT_ID
 
 
@@ -49,8 +49,13 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         out.write(" ".join(str(p) for p in parts) + "\n")
 
     with GraphStore(args.db, Registry.load(args.schema)) as store:
-        names = file_names(list(store.iter_nodes()))
+        all_nodes = list(store.iter_nodes())
+        names = file_names(all_nodes)
+        link_value = make_linker(store, link_index(all_nodes, names))
         nodes_by_id = {}
+
+        def group(name: str, in_table: bool = True) -> str:
+            return link_value("VOTED", "group", name, in_table)
 
         def link(node_id: str) -> str:
             """An Obsidian link that also works inside a table (the alias pipe is escaped)."""
@@ -125,7 +130,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         print("|---|---|---|---|")
         for pid, n in per_person.most_common(args.top):
             label = link(pid)
-            grp = ", ".join(g for g, _ in groups[pid].most_common())
+            grp = ", ".join(group(g) for g, _ in groups[pid].most_common())
             print(f"| {label} | {grp} | {n} | {passed[pid]} |")
 
         group_bills: Counter = Counter()
@@ -134,7 +139,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
                       if e.target == bill_id and e.properties.get("group")}:
                 group_bills[g] += 1
         print("\nBills co-signed by at least one MP of each group: "
-              + ", ".join(f"{g} {n}" for g, n in group_bills.most_common()))
+              + ", ".join(f"{group(g, False)} {n}" for g, n in group_bills.most_common()))
 
         print("\n## How the groups vote on tax bills (final votes in the Chamber)\n")
         finals = [v for v in votes if (v.properties.get("subject") or "").lower().startswith("vot final")]
@@ -146,7 +151,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         print("|---|---|---|---|---|---|")
         for g, c in sorted(tally.items(), key=lambda kv: -sum(kv[1].values())):
             total = sum(c.values())
-            print(f"| {g} | {c['for']} | {c['against']} | {c['abstain']} | {c['not_voting']} | {c['for'] / total:.0%} |")
+            print(f"| {group(g)} | {c['for']} | {c['against']} | {c['abstain']} | {c['not_voting']} | {c['for'] / total:.0%} |")
 
         # Rebels: voted against the majority of their own group on a final vote.
         by_vote: dict[tuple, list] = defaultdict(list)

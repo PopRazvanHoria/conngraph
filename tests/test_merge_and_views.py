@@ -124,3 +124,30 @@ def test_obsidian_downloaded_photo_goes_into_vault(photo_store, tmp_path):
 def test_obsidian_without_photos(photo_store, tmp_path):
     export_obsidian(photo_store, tmp_path, photos="none")
     assert "![" not in (tmp_path / "Person" / "Deputat Unu.md").read_text(encoding="utf-8")
+
+
+def test_group_names_link_to_party_notes(registry, tmp_path):
+    with GraphStore(":memory:", registry) as store:
+        store.import_data({
+            "nodes": [
+                {"id": "party:psd", "type": "Party", "label": "Partidul Social Democrat",
+                 "properties": {"abbreviation": "PSD", "logo_url": "https://www.cdep.ro/aleg/psd.jpg"}},
+                {"id": "person:1", "type": "Person", "label": "Deputat Unu"},
+                {"id": "bill:1", "type": "Bill", "label": "PL-x 1-2024 Test", "properties": {"number": "PL-x 1/2024"}},
+            ],
+            "edges": [
+                {"type": "VOTED", "source": "person:1", "target": "bill:1", "valid_from": "2024-03-05",
+                 "valid_to": "2024-03-05", "evidence": EVIDENCE,
+                 "properties": {"option": "for", "vote_id": "7", "group": "PSD"}},
+                {"type": "INITIATED", "source": "person:1", "target": "bill:1", "valid_from": "2024-01-10",
+                 "valid_to": "2024-01-10", "evidence": EVIDENCE, "properties": {"group": "Minoritati"}},
+            ],
+        })
+        export_obsidian(store, tmp_path)
+    deputy = (tmp_path / "Person" / "Deputat Unu.md").read_text(encoding="utf-8")
+    assert "group: [[Partidul Social Democrat|PSD]]" in deputy
+    assert "group: Minoritati" in deputy                  # no party with that name: stays text
+    bill = (tmp_path / "Bill" / "PL-x 1-2024 Test.md").read_text(encoding="utf-8")
+    assert "| [[Partidul Social Democrat\\|PSD]] |" in bill  # pipe escaped inside the table
+    party = (tmp_path / "Party" / "Partidul Social Democrat.md").read_text(encoding="utf-8")
+    assert "![Partidul Social Democrat|180](https://www.cdep.ro/aleg/psd.jpg)" in party
