@@ -137,6 +137,7 @@ def test_crawl_bills_and_initiators(crawled):
     bill = nodes["bill:cdep-9001"]["properties"]
     assert bill["law"] == "Legea 74/2024" and bill["initiative_type"] == "parliament"
     assert nodes["bill:cdep-9002"]["properties"]["initiative_type"] == "government"
+    assert {nodes[b]["properties"]["tax_direction_method"] for b in ("bill:cdep-9001", "bill:cdep-9002")} == {"keywords"}
     initiated = {(e["source"], e["target"]) for e in _edges(crawled, "INITIATED")}
     assert ("inst:guvernul-romaniei", "bill:cdep-9002") in initiated
     assert ("person:Q1", "bill:cdep-9001") in initiated           # matched through OpenSanctions

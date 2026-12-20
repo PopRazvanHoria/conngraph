@@ -48,6 +48,11 @@ conngraph export gexf exports/taxation.gexf --layers legislative,political
 python scripts/taxation_report.py --out "exports/vault/Who decides taxation.md"
 ```
 
+Each bill also gets a guess of whether it **raises or lowers taxes**, read from its summary, with
+the words the guess rests on shown in the bill note. To correct a guess, add a line to
+`data/manual/tax_direction.yaml` (for example `PL-x 639/2024: raises`) and run `conngraph fetch cdep`
+again; it rebuilds from the cache in a few seconds.
+
 ## Usage
 
 ```bash

@@ -74,5 +74,10 @@ Bill:
     summary: string
     topic: string
     cdep_idp: integer
+    # Does the bill raise or lower taxes? A guess from the summary (or set by hand), with the
+    # phrases it rests on. See src/conngraph/sources/tax_direction.py.
+    tax_direction: { type: enum, values: [raises, lowers, mixed, neutral, unknown] }
+    tax_direction_basis: string
+    tax_direction_method: { type: enum, values: [keywords, manual] }
   style: { shape: square, color: "#7a4fc4" }
   since_version: 1

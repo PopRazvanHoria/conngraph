@@ -23,6 +23,7 @@ from .common import (CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, clean, day_month_year
                      display_name, institution_node, month_year, slug)
 from .fetch import Document, Fetcher
 from .opensanctions import cdep_key, name_key
+from .tax_direction import annotate as annotate_tax_direction
 
 BASE = "https://www.cdep.ro"
 SEARCH_URL = BASE + "/ords/pls/proiecte/upl_pck2015.lista?cam=2"
@@ -369,6 +370,7 @@ def crawl(
     limit: int | None = None,
     profiles: bool = True,
     log: Callable[[str], None] = lambda msg: print(msg, file=sys.stderr),
+    tax_overrides: dict[str, dict[str, str]] | None = None,
 ) -> dict:
     people = _People(known_people or {}, senators_by_name or {})
     nodes: dict[str, dict] = {k: institution_node(k) for k in (GOVERNMENT_ID, CHAMBER_ID)}
@@ -401,6 +403,7 @@ def crawl(
             "law": bill["law"] or row["law"], "law_date": row["law_date"],
             "summary": bill["summary"], "topic": "fiscal", "cdep_idp": row["idp"],
         }
+        annotate_tax_direction(props, tax_overrides)
         nodes[bill_id] = {"id": bill_id, "type": "Bill", "label": f"{row['number']} {_short_title(row['title'])}",
                           "properties": {k: v for k, v in props.items() if v is not None}}
         event = {"valid_from": registered, "valid_to": registered} if registered else {}

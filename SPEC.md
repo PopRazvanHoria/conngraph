@@ -153,6 +153,16 @@ sources ──► raw documents ──► extractors ──► entity resolution
 Known gaps: which minister drafted a Government bill (needs the signatures on the ordinance text);
 laws adopted when the Government "assumes responsibility" have no vote on the text; Senate votes.
 
+**Raise or lower taxes?** cdep.ro does not say. Each Bill gets `tax_direction`
+(raises / lowers / mixed / neutral / unknown), guessed from Romanian phrases in its summary
+(`sources/tax_direction.py`), with `tax_direction_basis` quoting the phrases and
+`tax_direction_method: keywords`. Removed reliefs are read first ("eliminarea scutirilor" is a raise),
+then cuts, then other raises, so "introducerea unei cote reduse" is a cut. Fighting evasion is not a
+raise. Hand corrections live in `data/manual/tax_direction.yaml` (`tax_direction_method: manual`).
+Limits: it counts bills, not money; bills that only approve an emergency ordinance rarely say what
+the ordinance did, so they come out "neutral"; and the big packages adopted by assuming
+responsibility are missing altogether.
+
 ---
 
 ## 6. Analysis (planned)

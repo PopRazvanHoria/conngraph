@@ -155,6 +155,23 @@ PHOTO_MODES = ("remote", "download", "none")
 PHOTO_FOLDER = "_photos"
 
 
+TAX_DIRECTION_TEXT = {
+    "raises": "raises taxes", "lowers": "lowers taxes", "mixed": "raises some taxes, lowers others",
+    "neutral": "no clear raise or cut (procedure, administration or unclear)",
+    "unknown": "unknown (no summary yet)",
+}
+
+
+def _tax_direction_line(props: dict[str, Any]) -> str:
+    """One line saying which way the bill goes, how that was decided, and on what words."""
+    direction = props["tax_direction"]
+    how = "set by hand" if props.get("tax_direction_method") == "manual" else "guessed from the summary below"
+    basis = props.get("tax_direction_basis")
+    return (f"**Tax direction:** {TAX_DIRECTION_TEXT.get(direction, direction)} *({how})*"
+            + (f"  \n*Based on:* {basis}" if basis and props.get("tax_direction_method") != "manual"
+               else f"  \n*Note:* {basis}" if basis and basis != "set by hand" else ""))
+
+
 # Image properties shown at the top of a note: (url property, credit property).
 IMAGE_PROPERTIES = (("photo_url", "photo_credit", "Photo"), ("logo_url", "logo_credit", "Logo"))
 _HIDDEN_PROPERTIES = {p for url, credit, _ in IMAGE_PROPERTIES for p in (url, credit)}
@@ -318,6 +335,8 @@ def export_obsidian(
         if with_charts and node.type == "Person":
             if (embed := _person_vote_chart(node, outgoing.get(node.id, []), out_dir)):
                 body += [embed, ""]
+        if node.properties.get("tax_direction"):
+            body += [_tax_direction_line(node.properties), ""]
         for key in _LONG_PROPERTIES:
             if node.properties.get(key):
                 body += [f"> {node.properties[key]}", ""]

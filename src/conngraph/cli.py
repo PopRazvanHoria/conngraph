@@ -43,7 +43,7 @@ def _write_import(data: dict, path: Path) -> None:
 
 def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
     """Download a source (cached under raw/), write its import file, then import it."""
-    from .sources import cdep, opensanctions
+    from .sources import cdep, opensanctions, tax_direction
     from .sources.fetch import Fetcher
 
     raw = Path(args.raw)
@@ -62,7 +62,8 @@ def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
         senators = opensanctions.name_index(opensanctions.read_entities(senate_path))
         fetcher = Fetcher(raw / "cdep", delay=args.delay, refresh=args.refresh)
         data = cdep.crawl(fetcher, known, senators, terms=args.terms or cdep.DEFAULT_TERMS, since=args.since,
-                          limit=args.limit, profiles=not args.no_profiles)
+                          limit=args.limit, profiles=not args.no_profiles,
+                          tax_overrides=tax_direction.load_overrides(args.tax_overrides))
         print(f"cdep.ro: {fetcher.downloaded} pages downloaded, {fetcher.cached} from cache")
         outputs.append((Path(args.out_dir) / "cdep.json", data))
 
@@ -119,6 +120,8 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch.add_argument("--refresh", action="store_true", help="download again even if cached")
     p_fetch.add_argument("--no-import", action="store_true", help="only write the import files")
     p_fetch.add_argument("--raw", default="raw", help="where raw documents are kept (default raw/)")
+    p_fetch.add_argument("--tax-overrides", default="data/manual/tax_direction.yaml",
+                         help="cdep: hand corrections of the raise/lower guess (default data/manual/tax_direction.yaml)")
     p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
     args = parser.parse_args(argv)

@@ -24,6 +24,12 @@ from conngraph.export.obsidian import CHART_FOLDER, file_names, link_index, make
 
 LAW = charts.Segment("law", "became law", charts.BLUE)
 NOT_LAW = charts.Segment("other", "not (yet) law", charts.CONTEXT)
+# Diverging: cuts and raises at the poles, the two grays in between.
+DIRECTION_SEGMENTS = [charts.Segment("lowers", "lowers taxes", charts.BLUE),
+                      charts.Segment("mixed", "mixed", charts.MID),
+                      charts.Segment("neutral", "no clear direction", charts.MID_LIGHT),
+                      charts.Segment("raises", "raises taxes", charts.RED)]
+DIRECTION_WORD = {"lowers": "lowers", "raises": "raises", "mixed": "mixed", "neutral": "—", "unknown": "?"}
 from conngraph.sources.common import GOVERNMENT_ID
 
 
@@ -91,6 +97,9 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
             return title if len(title) <= limit else title[: limit - 1].rstrip() + "…"
 
         bills = {n.id: n for n in store.iter_nodes(["Bill"])}
+
+        def direction(bill) -> str:
+            return DIRECTION_WORD.get(bill.properties.get("tax_direction", "unknown"), "?")
         people = {n.id: n for n in store.iter_nodes(["Person"])}
         initiated = list(store.iter_edges(types=["INITIATED"]))
         votes = list(store.iter_edges(types=["VOTED"]))
@@ -142,13 +151,15 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
                   f"from registration to the law (longest: {max(lags)} days).")
 
         print("\n### Government tax bills that became law\n")
-        print("| bill | about | law | days in Parliament |")
-        print("|---|---|---|---|")
+        print("| bill | about | taxes | law | days in Parliament |")
+        print("|---|---|---|---|---|")
         passed_gov = [b for b in by_type.get("government", []) if b.properties.get("law")]
         for b in sorted(passed_gov, key=lambda b: b.properties.get("law_date") or ""):
             p = b.properties
             days = _days(p["registered"], p["law_date"]) if p.get("registered") and p.get("law_date") else ""
-            print(f"| {link(b.id)} | {about(b.id)} | {p['law']} ({p.get('law_date', '')}) | {days} |")
+            print(f"| {link(b.id)} | {about(b.id)} | {direction(b)} | {p['law']} ({p.get('law_date', '')}) | {days} |")
+
+        directions_section(print, chart, bills, by_type, initiated, votes, link, group, about, direction)
 
         print("\n## Most active MPs proposing tax changes\n")
         per_person: Counter = Counter()
@@ -236,6 +247,107 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         for _, vote_id, v, c in sorted(contested, key=lambda x: -x[0])[:10]:
             print(f"| {v.valid_from} | {link(v.target)} | {about(v.target)} | {c['for']} | {c['against']} | {c['abstain']} |")
     return 0
+
+
+def _direction_counts(items) -> dict[str, int]:
+    """Bills per direction, with "unknown" (no summary) counted with "no clear direction"."""
+    counts = Counter(b.properties.get("tax_direction", "unknown") for b in items)
+    counts["neutral"] += counts.pop("unknown", 0)
+    return {s.key: counts.get(s.key, 0) for s in DIRECTION_SEGMENTS}
+
+
+def directions_section(print, chart, bills, by_type, initiated, votes, link, group, about, direction) -> None:
+    """Do the bills raise or lower taxes? By initiator, by outcome, by group, and in the votes."""
+    all_bills = list(bills.values())
+    manual = sum(1 for b in all_bills if b.properties.get("tax_direction_method") == "manual")
+    print("\n## Do the bills raise or lower taxes?\n")
+    print("cdep.ro does not say, so each bill's direction is **a guess from the words of its summary** "
+          "(\"scutire\", \"cotă redusă\", \"deducere\" for a cut; \"majorarea accizei\", \"impozit "
+          "suplimentar\", \"nedeductibil\" for a raise). Each bill note shows the words the guess rests on. "
+          f"{manual} guesses were corrected by hand in `data/manual/tax_direction.yaml`; add a line there to "
+          "correct another. A bill with no clear direction is mostly procedure (deadlines, ANAF powers, "
+          "declarations) or has no summary yet. Count bills, not money: a small exemption and a large "
+          "excise rise count the same.\n")
+    kinds = [("government", "Government"), ("parliament", "MPs")]
+    rows = []
+    print("| proposed by | | lowers | mixed | no clear direction | raises | bills |")
+    print("|---|---|---|---|---|---|---|")
+    for kind, name in kinds:
+        items = by_type.get(kind, [])
+        for scope, chosen in (("all bills", items), ("became law", [b for b in items if b.properties.get("law")])):
+            c = _direction_counts(chosen)
+            rows.append((f"{name}, {scope}", c))
+            print(f"| {name} | {scope} | {c['lowers']} | {c['mixed']} | {c['neutral']} | {c['raises']} | {len(chosen)} |")
+    print()
+    chart("taxation-direction.svg", charts.stacked_bars(
+        rows, DIRECTION_SEGMENTS, title="Do the tax bills raise or lower taxes?",
+        subtitle="Share of bills, guessed from each summary · number = share that lower taxes",
+        tip="lowers", percent=True))
+
+    laws = [b for b in all_bills if b.properties.get("law")]
+    raised = [b for b in laws if b.properties.get("tax_direction") in ("raises", "mixed")]
+    print("**What this misses.** The largest tax rises of these years are not here: packages such as "
+          "Law 296/2023 and Law 141/2025 went through Parliament with the Government assuming "
+          "responsibility, which does not show up in the Chamber's bill search (see SPEC.md, known gaps). "
+          "And many Government bills only *approve an emergency ordinance* already in force; their summary "
+          "says \"aprobarea Ordonanței de urgență nr. …\" without saying what the ordinance did, so they "
+          "land in \"no clear direction\" even when the ordinance raised a tax."
+          + ("" if raised else " In these data, no bill that became law clearly raises taxes.") + "\n")
+    for wanted, heading in (("raises", "Laws that raise taxes"), ("mixed", "Laws that raise some taxes and lower others"),
+                            ("lowers", "Laws that lower taxes")):
+        chosen = sorted((b for b in laws if b.properties.get("tax_direction") == wanted),
+                        key=lambda b: b.properties.get("law_date") or "")
+        if not chosen:
+            continue
+        print(f"\n### {heading}\n")
+        print("| bill | proposed by | about | law | based on |")
+        print("|---|---|---|---|---|")
+        for b in chosen:
+            p = b.properties
+            who = "Government" if p.get("initiative_type") == "government" else "MPs"
+            basis = (p.get("tax_direction_basis") or "").replace("|", "\\|")
+            print(f"| {link(b.id)} | {who} | {about(b.id)} | {p['law']} ({p.get('law_date', '')}) | {basis} |")
+
+    print("\n### Which groups sign bills that cut or raise taxes\n")
+    print("Bills co-signed by at least one MP of the group.\n")
+    signed: dict[str, set] = defaultdict(set)
+    for e in initiated:
+        if e.source.startswith("person:") and e.properties.get("group") and e.target in bills:
+            signed[e.properties["group"]].add(e.target)
+    print("| group | lowers | mixed | no clear direction | raises | bills |")
+    print("|---|---|---|---|---|---|")
+    for g, ids in sorted(signed.items(), key=lambda kv: -len(kv[1])):
+        c = _direction_counts(bills[i] for i in ids)
+        print(f"| {group(g)} | {c['lowers']} | {c['mixed']} | {c['neutral']} | {c['raises']} | {len(ids)} |")
+
+    finals = [v for v in votes if (v.properties.get("subject") or "").lower().startswith("vot final")
+              and v.target in bills]
+    on_cuts = {v.properties["vote_id"] for v in finals if bills[v.target].properties.get("tax_direction") == "lowers"}
+    on_raises = sorted({v.target for v in finals if bills[v.target].properties.get("tax_direction") in ("raises", "mixed")})
+
+    def plain(node_id: str) -> str:  # a link outside a table needs no escaped pipe
+        return link(node_id).replace("\\|", "|")
+
+    print("\n### Do the groups vote differently on tax cuts? (final votes)\n")
+    print(f"{len(on_cuts)} of the {len({v.properties['vote_id'] for v in finals})} final votes are on bills that "
+          "lower taxes. Share of each group's votes cast 'for', not voting left out. Too few bills that raise "
+          "taxes reach a final vote to compare them on their own"
+          + (f" ({', '.join(plain(b) for b in on_raises)})" if on_raises else "") + ".\n")
+    share: dict[str, dict[bool, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    for v in finals:
+        if v.properties["option"] != "not_voting":
+            share[v.properties.get("group") or "?"][v.properties["vote_id"] in on_cuts][v.properties["option"]] += 1
+    print("| group | 'for' on tax cuts | votes | 'for' on the other tax bills | votes |")
+    print("|---|---|---|---|---|")
+    for g, by_kind in sorted(share.items(), key=lambda kv: -sum(sum(c.values()) for c in kv[1].values())):
+        if sum(sum(c.values()) for c in by_kind.values()) < 50:
+            continue
+        cells = []
+        for cut in (True, False):
+            c = by_kind.get(cut, Counter())
+            n = sum(c.values())
+            cells += [f"{c['for'] / n:.0%}" if n else "—", str(n)]
+        print(f"| {group(g)} | " + " | ".join(cells) + " |")
 
 
 if __name__ == "__main__":

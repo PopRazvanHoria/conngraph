@@ -1,0 +1,9 @@
+# Hand corrections of the raise/lower guess made from each bill's cdep.ro summary.
+# Key: the bill number as cdep.ro writes it. Value: raises, lowers, mixed, neutral or unknown,
+# or { direction: ..., note: "why" }. Read by `conngraph fetch cdep` (--tax-overrides).
+
+PL-x 625/2023: { direction: neutral, note: "rules on when taxes may be changed during the year" }
+Pl-x 636/2026: { direction: neutral, note: "local councils must justify tax increases (procedure)" }
+PL-x 605/2024: { direction: lowers, note: "a deduction from the minimum turnover tax" }
+Pl-x 276/2026: { direction: neutral, note: "aligns existing facilities with the Fiscal Code" }
+Pl-x 322/2026: { direction: neutral, note: "aligns existing facilities with the Fiscal Code" }
