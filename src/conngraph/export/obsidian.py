@@ -23,7 +23,7 @@ _BAD_CHARS = re.compile(r'[\\/:*?"<>|#^\[\]]')
 _LONG_PROPERTIES = ("summary",)  # shown in the note body instead of the frontmatter
 
 
-def _file_names(nodes: list[Node]) -> dict[str, str]:
+def file_names(nodes: list[Node]) -> dict[str, str]:
     """A unique, filesystem-safe note name per node (Obsidian links resolve by name)."""
     names: dict[str, str] = {}
     used: set[str] = set()
@@ -129,7 +129,7 @@ def export_obsidian(
     out_dir = Path(out_dir)
     registry = store.registry
     nodes = list(store.iter_nodes())
-    names = _file_names(nodes)
+    names = file_names(nodes)
 
     lines: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     summarized: dict[str, dict[str, list[Edge]]] = defaultdict(lambda: defaultdict(list))
