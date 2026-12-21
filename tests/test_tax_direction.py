@@ -47,7 +47,7 @@ def test_annotate_and_manual_override(tmp_path):
     annotate(guessed, overrides)
     annotate(corrected, overrides)
     assert guessed["tax_direction"] == "lowers" and guessed["tax_direction_method"] == "keywords"
-    assert guessed["tax_direction_basis"] == "- scutiri"
+    assert guessed["tax_direction_basis"] == "cut: scutiri"
     assert corrected == {**corrected, "tax_direction": "raises", "tax_direction_method": "manual",
                          "tax_direction_basis": "read the full text"}
     assert load_overrides(tmp_path / "missing.yaml") == {}
@@ -69,5 +69,12 @@ def test_bill_note_says_which_way(registry, tmp_path):
         export_obsidian(store, tmp_path)
     note = (tmp_path / "Bill" / "PL-x 1-2025 Accize.md").read_text(encoding="utf-8")
     assert "**Tax direction:** raises taxes *(guessed from the summary below)*" in note
-    assert "*Based on:* + majorării accizei" in note
+    assert "*Based on:* raise: majorării accizei" in note
     assert "tax_direction: raises" in note  # also in the frontmatter, for Obsidian queries
+
+
+def test_basis_groups_raise_and_cut_words():
+    from conngraph.sources.tax_direction import basis_text
+
+    assert basis_text(["+ majorarea accizei", "- scutire", "- cotă redusă"]) == \
+        "raise: majorarea accizei; cut: scutire, cotă redusă"

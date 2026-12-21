@@ -147,9 +147,12 @@ def classify(summary: str | None, title: str | None = None) -> tuple[str, list[s
 
 
 def basis_text(phrases: list[str], limit: int = 4) -> str:
-    """The matched phrases, shortest form: '+ majorarea accizelor; - scutirea'."""
+    """The matched phrases, grouped: 'raise: majorarea accizelor; cut: scutirea, cota redusă'."""
     unique = list(dict.fromkeys(phrases))
-    return "; ".join(unique[:limit]) + (" …" if len(unique) > limit else "")
+    shown = unique[:limit]
+    parts = [f"{word}: " + ", ".join(p[2:] for p in shown if p[0] == sign)
+             for sign, word in (("+", "raise"), ("-", "cut")) if any(p[0] == sign for p in shown)]
+    return "; ".join(parts) + (" …" if len(unique) > limit else "")
 
 
 def load_overrides(path: str | Path) -> dict[str, dict[str, str]]:

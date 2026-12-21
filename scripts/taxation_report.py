@@ -112,6 +112,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         print(f"# Who decides taxation: {len(bills)} tax bills in the Chamber of Deputies\n")
 
         print("Links go to the notes in this vault; every note links to its sources on cdep.ro.\n")
+        glance_section(print, bills, link, about)
         print("## Who proposes, and who gets laws passed\n")
         print("| initiator | bills | became law | success rate |")
         print("|---|---|---|---|")
@@ -153,13 +154,13 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
                   f"from registration to the law (longest: {max(lags)} days).")
 
         print("\n### Government tax bills that became law\n")
-        print("| bill | about | taxes | law | days in Parliament |")
-        print("|---|---|---|---|---|")
+        print("| bill | about | taxes | sectors | law | days in Parliament |")
+        print("|---|---|---|---|---|---|")
         passed_gov = [b for b in by_type.get("government", []) if b.properties.get("law")]
         for b in sorted(passed_gov, key=lambda b: b.properties.get("law_date") or ""):
             p = b.properties
             days = _days(p["registered"], p["law_date"]) if p.get("registered") and p.get("law_date") else ""
-            print(f"| {link(b.id)} | {about(b.id)} | {direction(b)} | {p['law']} ({p.get('law_date', '')}) | {days} |")
+            print(f"| {link(b.id)} | {about(b.id)} | {direction(b)} | {_sectors(b)} | {p['law']} ({p.get('law_date', '')}) | {days} |")
 
         directions_section(print, chart, bills, by_type, initiated, votes, link, group, about, direction)
         sectors_section(print, chart, bills, votes, link, group, about, direction)
@@ -249,7 +250,88 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         print("|---|---|---|---|---|---|")
         for _, vote_id, v, c in sorted(contested, key=lambda x: -x[0])[:10]:
             print(f"| {v.valid_from} | {link(v.target)} | {about(v.target)} | {c['for']} | {c['against']} | {c['abstain']} |")
+        laws_table(print, bills, link, about)
     return 0
+
+
+def _sectors(bill) -> str:
+    return ", ".join(SECTOR_LABELS.get(k, k) for k in bill.properties.get("tax_sectors") or ["general"])
+
+
+def _pct(n: int, total: int) -> str:
+    return f"{n} ({n / total:.0%})" if total else "0"
+
+
+def glance_section(print, bills, link, about) -> None:
+    """The headline numbers on raises, cuts and sectors, and how to read them on a bill note."""
+    all_bills = list(bills.values())
+    laws = [b for b in all_bills if b.properties.get("law")]
+    print("## At a glance: do tax bills raise or lower taxes, and on what?\n")
+    print("| | all tax bills | became law |")
+    print("|---|---|---|")
+    c_all, c_law = _direction_counts(all_bills), _direction_counts(laws)
+    for seg in DIRECTION_SEGMENTS:
+        print(f"| {seg.label} | {_pct(c_all[seg.key], len(all_bills))} | {_pct(c_law[seg.key], len(laws))} |")
+    print(f"| **total** | {len(all_bills)} | {len(laws)} |")
+    print()
+
+    sectors = Counter(k for b in all_bills for k in (b.properties.get("tax_sectors") or ["general"]))
+    law_sectors = Counter(k for b in laws for k in (b.properties.get("tax_sectors") or ["general"]))
+    named = [k for k, _ in sectors.most_common() if k != "general"]
+    print("**Sectors most often touched** (bills · laws): "
+          + "; ".join(f"{SECTOR_LABELS[k]} {sectors[k]} · {law_sectors[k]}" for k in named[:8])
+          + f". {sectors['general']} bills name no sector (general tax rules).\n")
+    for key in ("energy", "fuel", "pensions", "food"):
+        items = [b for b in all_bills if key in (b.properties.get("tax_sectors") or [])]
+        if items:
+            c = _direction_counts(items)
+            print(f"- **{SECTOR_LABELS[key]}:** {len(items)} bills, {c['lowers']} lower taxes, "
+                  f"{c['raises']} raise them, {c['mixed']} do both; "
+                  f"{sum(1 for b in items if b.properties.get('law'))} became law.")
+    print()
+
+    manual_dir = sum(1 for b in all_bills if b.properties.get("tax_direction_method") == "manual")
+    manual_sec = sum(1 for b in all_bills if b.properties.get("tax_sectors_basis") == "set by hand")
+    no_summary = sum(1 for b in all_bills if not b.properties.get("summary"))
+    multi = sum(1 for b in all_bills if len(b.properties.get("tax_sectors") or []) > 1)
+    print(f"**How sure is this?** Both are guesses from the words of each bill's title and summary on "
+          f"cdep.ro, which states neither. {len(all_bills) - manual_dir} directions are keyword guesses and "
+          f"{manual_dir} were set by hand; {manual_sec} sector lists were set by hand. {no_summary} bills have "
+          f"no summary yet. {multi} bills touch more than one sector. The counts are bills, not money.\n")
+
+    example = next((b for b in sorted(laws, key=lambda b: b.properties.get("law_date") or "", reverse=True)
+                    if b.properties.get("tax_direction") in ("lowers", "raises")
+                    and (b.properties.get("tax_sectors") or ["general"]) != ["general"]), None)
+    if example:
+        p = example.properties
+        print(f"**How to read it on a bill.** Every bill note shows the guess and the words it rests on, "
+              f"near the top. For example {link(example.id).replace(chr(92) + '|', '|')} ({about(example.id)}):\n")
+        print(f"> **Tax direction:** {SEGMENT_LABEL.get(p['tax_direction'])}  ")
+        print(f"> *Based on:* {p.get('tax_direction_basis', '')}  ")
+        print(f"> **Sectors:** {_sectors(example)}  ")
+        print(f"> *Based on:* {p.get('tax_sectors_basis', '')}\n")
+    print("The full list of laws, with both guesses and their words, is at the end: "
+          "[[#All tax bills that became law]].\n")
+
+
+def laws_table(print, bills, link, about) -> None:
+    """Every tax bill that became law, with its direction, sectors and the words behind both."""
+    laws = sorted((b for b in bills.values() if b.properties.get("law")),
+                  key=lambda b: b.properties.get("law_date") or "")
+    print("\n## All tax bills that became law\n")
+    c = _direction_counts(laws)
+    print(f"{len(laws)} laws: " + ", ".join(f"{c[s.key]} {s.label}" for s in DIRECTION_SEGMENTS) + ". "
+          "Oldest first. *Based on* quotes the words each guess rests on; \"set by hand\" marks a correction "
+          "from `data/manual/tax_direction.yaml`.\n")
+    print("| law | bill | proposed by | about | direction | sectors | based on |")
+    print("|---|---|---|---|---|---|---|")
+    for b in laws:
+        p = b.properties
+        who = "Government" if p.get("initiative_type") == "government" else "MPs"
+        basis = " · ".join(x for x in (p.get("tax_direction_basis"), p.get("tax_sectors_basis")) if x)
+        basis = basis.replace("|", "\\|")
+        print(f"| {p['law']} ({p.get('law_date', '')}) | {link(b.id)} | {who} | {about(b.id, 60)} | "
+              f"{SEGMENT_LABEL.get(p.get('tax_direction'), 'no clear direction')} | {_sectors(b)} | {basis} |")
 
 
 def _direction_counts(items) -> dict[str, int]:

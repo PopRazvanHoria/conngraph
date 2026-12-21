@@ -88,7 +88,7 @@ def classify(summary: str | None, title: str | None = None) -> dict[str, list[st
         for pattern in patterns:
             for m in pattern.finditer(folded):
                 word = text[m.start():m.end()]
-                if word.lower() not in (w.lower() for w in words):
+                if _fold(word).lower() not in (_fold(w).lower() for w in words):
                     words.append(word)
         if words:
             found[key] = words[:3]
@@ -108,7 +108,7 @@ def annotate(bill_props: dict[str, Any], overrides: dict[str, dict[str, Any]] | 
         return
     found = classify(bill_props.get("summary"), bill_props.get("title"))
     bill_props["tax_sectors"] = list(found) or ["general"]
-    bill_props["tax_sectors_basis"] = "; ".join(f"{k}: {', '.join(v)}" for k, v in found.items()) or \
+    bill_props["tax_sectors_basis"] = "; ".join(f"{SECTORS[k][0]}: {', '.join(v)}" for k, v in found.items()) or \
         "no sector named (general tax rules)"
 
 
