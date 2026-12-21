@@ -49,6 +49,8 @@ def _period(edge: Edge) -> str | None:
             return start
     elif edge.end_reason == "unknown":
         end = f"? (ended, last seen {format_date(edge.last_seen, edge.seen_precision)})"
+    elif edge.last_seen:
+        end = f"? (still so on {format_date(edge.last_seen, edge.seen_precision)})"
     else:
         end = "now"
     if start is None and end == "now":

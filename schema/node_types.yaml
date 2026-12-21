@@ -13,6 +13,7 @@ Person:
     opensanctions_id: string
     photo_url: string
     photo_credit: string
+    birthplace_text: string  # as written in the CV; resolved to a Place by `fetch wikidata`
   style: { shape: circle, color: "#3b6fd4" }
   since_version: 1
 
@@ -81,3 +82,41 @@ Bill:
     tax_direction_method: { type: enum, values: [keywords, manual] }
   style: { shape: square, color: "#7a4fc4" }
   since_version: 1
+
+Place:
+  description: A village, commune, town or county (Romanian localities carry their SIRUTA code)
+  properties:
+    kind: { type: enum, values: [village, commune, town, city, county, country, other] }
+    siruta: string
+    county: string
+    wikidata_id: string
+  style: { shape: circle, color: "#9c6b30" }
+  since_version: 1
+
+School:
+  description: A high school, university or academy
+  properties:
+    kind: { type: enum, values: [high_school, university, other] }
+    city: string
+    wikidata_id: string
+  style: { shape: square, color: "#c9a227" }
+  since_version: 1
+
+Body:
+  description: A parliamentary committee, friendship group or delegation, for one legislature
+  properties:
+    kind: { type: enum, values: [committee, friendship_group, delegation, other], required: true }
+    legislature: string
+    chamber: { type: enum, values: [deputies, senate, joint] }
+    cdep_url: string
+  style: { shape: hexagon, color: "#4f8fa8" }
+  since_version: 1
+
+Organization:
+  description: An association, foundation, union, professional body or other non-profit
+  properties:
+    kind: { type: enum, values: [association, foundation, union, professional, other] }
+    town: string
+  style: { shape: hexagon, color: "#5a9e8f" }
+  since_version: 1
+

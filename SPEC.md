@@ -148,7 +148,11 @@ sources ──► raw documents ──► extractors ──► entity resolution
 | OpenSanctions `ro_cdep_deputies` (FtM) | deputies 2004–today, birth dates, Wikidata ids, dated terms, cdep.ro ids | party list is undated, so not used; free for non-commercial use (CC BY-NC 4.0) |
 | cdep.ro bill search + bill pages | bills on the Fiscal Code and fiscal-budget measures: initiators (with parliamentary group), Government vs MPs, stage, resulting law | `--since`, `--terms` choose the scope |
 | cdep.ro nominal votes | every deputy's vote and group at the time | Chamber votes only; Senate votes are on senat.ro (not yet) |
-| cdep.ro profiles | **dated** party membership (month precision), mandate start | memberships still open when a legislature ended get `end_reason: unknown`, `last_seen` = end of legislature |
+| cdep.ro profiles | **dated** party membership (month precision), mandate start; committees, friendship groups and delegations with roles (dated when the page says "din"/"până în") | memberships still open when a legislature ended get `end_reason: unknown`, `last_seen` = end of legislature |
+| cdep.ro CVs (`&pag=0`) | education with years; birthplace as written | free text in several formats; a high school counts only with its town; e-mails and addresses are never read |
+| cdep.ro declarations of interests (PDF) | company shares (SHAREHOLDER), board seats (ADMINISTRATOR), associations, foundations, unions, professional bodies (INVOLVED_IN) | newest declaration per legislature; `last_seen` = declaration date, start unknown; party posts and contracts not read |
+| Wikidata (CC0) | birthplace with village → commune → county (SIRUTA), schools with years, family ties | relatives only if they have their own item; never minors; CV birthplaces are matched to a locality only when name and county give one place |
+| Hand-typed YAML (`data/manual/family.yaml`, not in git) | family and godparent (nași) ties from declarations and the press | every tie needs its evidence; see `data/manual/family.example.yaml` |
 
 Known gaps: which minister drafted a Government bill (needs the signatures on the ordinance text);
 laws adopted when the Government "assumes responsibility" have no vote on the text; Senate votes.
@@ -165,7 +169,25 @@ responsibility are missing altogether.
 
 ---
 
-## 6. Analysis (planned)
+## 6. Analysis
+
+### 6.1 Groups from shared ties (done: `conngraph groups`)
+
+Everything two people share becomes a tie between them: born in the same village (or in villages of one
+commune), the same high school or university **in the same years** (overlapping periods, or graduation
+years at most 3 apart), a company, an association, a committee, a delegation, a friendship group, a
+bill signed together, a family tie. Kinds weigh differently (`analysis/groups.py`, `TIES`), and the
+weight of a shared thing is split among its members, so big committees and universities do not glue
+everyone together. Three lenses: **personal** (family, birthplace, schools, companies, associations),
+**work** (parliamentary bodies, co-signed bills), **all**.
+
+Groups are Louvain communities over these ties, run with several seeds. Each group reports its
+**stability** (share of member pairs together in every run), its **party mix**, how far it goes
+**across parties** (1 − share of the largest party) and what binds it. The overview also lists the
+strongest ties between people of different parties. A group is a pattern in the data, not a claim
+that its members act together.
+
+### 6.2 Planned
 
 - **Node clusters:** Leiden/Louvain per layer and per time snapshot, with stability checks across runs and resolutions.
 - **Cluster tracking:** match clusters between snapshots by membership overlap to get births, growth,
@@ -222,7 +244,8 @@ Obsidian export (one note per node) are the views.
 | 1 ✓       | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
 | **2** ✓   | Taxation: OpenSanctions deputies, cdep.ro tax bills, initiators, nominal votes, dated party membership; cached raw documents; node merging; colored Obsidian vault with vote tallies |
 | 3         | Entity resolution; company data (ONRC open data on data.gov.ro)                            |
-| 4         | ANI declarations (PDF extraction); SEAP contracts                                          |
-| 5         | Analysis: clusters per layer and snapshot, cluster tracking, cluster cards                 |
+| **3a** ✓  | Personal and work ties: committees, CVs (schools), declarations of interests (companies, associations), Wikidata (birthplace, schools, family); groups with stability and party mix |
+| 4         | ANI declarations of assets; SEAP contracts                                                 |
+| 5         | Cluster tracking over time, edge clusters, cluster cards                                   |
 | 6         | Pattern engine (YAML motifs)                                                               |
 | 7         | Web viewer with time slider, path finder and cluster views                                 |

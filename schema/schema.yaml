@@ -19,3 +19,12 @@ layers:
   legislative:
     description: Who proposes laws and how they vote
     color: "#7a4fc4"
+  background:
+    description: Where people were born and where they studied
+    color: "#9c6b30"
+  parliament:
+    description: Committees, friendship groups and delegations people sit on together
+    color: "#4f8fa8"
+  civic:
+    description: Associations, foundations, unions and professional bodies
+    color: "#5a9e8f"

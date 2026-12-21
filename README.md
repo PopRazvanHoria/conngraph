@@ -48,6 +48,21 @@ conngraph export gexf exports/taxation.gexf --layers legislative,political
 python scripts/taxation_report.py --out "exports/vault/Who decides taxation.md"
 ```
 
+### Groups: who is tied to whom outside the party
+
+```bash
+conngraph fetch cdep --since 2021      # also reads committees, CVs and declarations of interests (~50 min the first time)
+conngraph fetch wikidata               # birthplaces, schools and family ties for the people now in the graph
+conngraph export obsidian exports/vault
+conngraph groups exports/vault                 # personal ties: family, village, schoolmates, companies, associations
+conngraph groups exports/vault --lens work     # committees, delegations, bills signed together
+```
+
+`Groups (personal ties).md` in the vault lists the groups with their party mix and what binds them,
+and the strongest ties across party lines; each group has its own note in `Group/`. Family and
+godparent ties from the press can be added by hand: copy `data/manual/family.example.yaml` to
+`data/manual/family.yaml` (kept out of git), fill it in, and `conngraph import data/manual/family.yaml`.
+
 Each bill also gets a guess of whether it **raises or lowers taxes**, read from its summary, with
 the words the guess rests on shown in the bill note. To correct a guess, add a line to
 `data/manual/tax_direction.yaml` (for example `PL-x 639/2024: raises`) and run `conngraph fetch cdep`

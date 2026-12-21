@@ -13,6 +13,7 @@ dependencies = [
     "PyYAML>=6.0",
     "beautifulsoup4>=4.12",
     "truststore>=0.9",
+    "pypdf>=4.0",
 ]
 
 [project.optional-dependencies]

@@ -24,6 +24,7 @@ from .common import (CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, clean, day_month_year
 from .fetch import Document, Fetcher
 from .opensanctions import cdep_key, name_key
 from .tax_direction import annotate as annotate_tax_direction
+from .cdep_background import profile_extras
 
 BASE = "https://www.cdep.ro"
 SEARCH_URL = BASE + "/ords/pls/proiecte/upl_pck2015.lista?cam=2"
@@ -286,6 +287,20 @@ class _People:
         return node_id
 
 
+class _NodeView(dict):
+    """New nodes go into ``nodes``; people are looked up in ``people`` (so a CV can add to a person)."""
+
+    def __init__(self, nodes: dict, people: dict):
+        super().__init__()
+        self.nodes, self.people = nodes, people
+
+    def get(self, key, default=None):
+        return self.people.get(key) or self.nodes.get(key, default)
+
+    def setdefault(self, key, default=None):
+        return self.nodes.setdefault(key, default)
+
+
 def _memberships(person: str, profile: dict, leg: str, doc: Document) -> list[dict]:
     """Dated party memberships from one legislature's profile (SPEC.md, section 3.2)."""
     edges = []
@@ -371,6 +386,7 @@ def crawl(
     profiles: bool = True,
     log: Callable[[str], None] = lambda msg: print(msg, file=sys.stderr),
     tax_overrides: dict[str, dict[str, str]] | None = None,
+    background: bool = True,
 ) -> dict:
     people = _People(known_people or {}, senators_by_name or {})
     nodes: dict[str, dict] = {k: institution_node(k) for k in (GOVERNMENT_ID, CHAMBER_ID)}
@@ -441,6 +457,7 @@ def crawl(
     if profiles:
         keys = sorted(people.keys.values())
         log(f"{len(keys)} profiles")
+        extras: dict[str, int] = {}
         for i, (cam, leg, idm) in enumerate(keys, 1):
             doc = fetcher.get(PROFILE_URL.format(idm=idm, cam=cam, leg=leg))
             profile = parse_profile(doc.text())
@@ -475,9 +492,14 @@ def crawl(
                         node["properties"]["logo_url"] = party["logo_url"]
                         node["properties"]["logo_credit"] = "Camera Deputaților (cdep.ro)"
             edges += _memberships(person, profile, leg, doc)
+            profile_extras(person, PROFILE_URL.format(idm=idm, cam=cam, leg=leg), cam, leg, doc, profile,
+                           fetcher, _NodeView(nodes, people.nodes),
+                           edges, LEGISLATURE_END.get(leg), background=background, stats=extras)
             if i % 50 == 0:
                 log(f"  profiles {i}/{len(keys)}")
 
+    if profiles:
+        log("from profiles, CVs and declarations: " + ", ".join(f"{k} {v}" for k, v in sorted(extras.items())))
     party_names = {k: n["label"] for k, n in nodes.items() if n["type"] == "Party"}
     labels = infer_group_parties(edges, party_names)
     for group, party in sorted(labels.items(), key=lambda kv: len(kv[0])):

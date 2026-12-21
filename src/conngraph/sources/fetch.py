@@ -102,5 +102,10 @@ class Fetcher:
                 last_error = exc
                 if isinstance(exc, urllib.error.HTTPError) and exc.code in (403, 404, 410):
                     break
-                time.sleep(self.delay * 2 ** (attempt + 1))
+                pause = self.delay * 2 ** (attempt + 1)
+                if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                    # Too many requests: wait as long as the server asks (Retry-After), at least a minute.
+                    retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+                    pause = max(60.0, float(retry_after) if retry_after.isdigit() else 0.0)
+                time.sleep(pause)
         raise OSError(f"could not fetch {url}: {last_error}")
