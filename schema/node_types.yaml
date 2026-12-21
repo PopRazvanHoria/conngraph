@@ -85,6 +85,9 @@ Bill:
     # text; tax_sectors_basis keeps the matched words. See src/conngraph/sources/tax_sector.py.
     tax_sectors: { type: list, values: [energy, fuel, pensions, food, alcohol_tobacco, health, housing, agriculture, transport, labour, business, banking, gambling, environment, families, local_taxes, tax_administration, sport_culture, it_digital, general] }
     tax_sectors_basis: string
+    # Percentages the text states ("19% → 5%", "VAT 9%", "50%"). See src/conngraph/sources/tax_rates.py.
+    tax_rates: list
+    tax_rates_basis: string
   style: { shape: square, color: "#7a4fc4" }
   since_version: 1
 

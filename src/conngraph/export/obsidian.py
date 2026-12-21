@@ -352,6 +352,9 @@ def export_obsidian(
             body += [_tax_direction_line(node.properties), ""]
         if node.properties.get("tax_sectors"):
             body += [_tax_sectors_line(node.properties), ""]
+        if node.properties.get("tax_rates"):
+            body += [f"**Percentages in the text:** {', '.join(node.properties['tax_rates'])}  \n"
+                     f"*Based on:* {node.properties.get('tax_rates_basis', '')}", ""]
         for key in _LONG_PROPERTIES:
             if node.properties.get(key):
                 body += [f"> {node.properties[key]}", ""]

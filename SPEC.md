@@ -174,6 +174,10 @@ none is named), guessed from sector words in its title and summary (`sources/tax
 `tax_sectors_basis` quoting the words. A hand correction is `sectors: [...]` under the bill in the same
 `data/manual/tax_direction.yaml`. The schema's `list` property type exists for this.
 
+**Which percentages?** `tax_rates` lists the percentages a bill's text states (`sources/tax_rates.py`),
+with the quoted words in `tax_rates_basis`. "19% → 5%" only when the text gives both numbers; a single
+number may be a rate, a deduction or a ceiling.
+
 ---
 
 ## 6. Analysis

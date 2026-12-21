@@ -24,6 +24,7 @@ from .common import (CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, clean, day_month_year
 from .fetch import Document, Fetcher
 from .opensanctions import cdep_key, name_key
 from .tax_direction import annotate as annotate_tax_direction
+from .tax_rates import annotate as annotate_tax_rates
 from .tax_sector import annotate as annotate_tax_sectors
 from .cdep_background import profile_extras
 
@@ -422,6 +423,7 @@ def crawl(
         }
         annotate_tax_direction(props, tax_overrides)
         annotate_tax_sectors(props, tax_overrides)
+        annotate_tax_rates(props)
         nodes[bill_id] = {"id": bill_id, "type": "Bill", "label": f"{row['number']} {_short_title(row['title'])}",
                           "properties": {k: v for k, v in props.items() if v is not None}}
         event = {"valid_from": registered, "valid_to": registered} if registered else {}

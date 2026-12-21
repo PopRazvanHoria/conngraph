@@ -275,19 +275,22 @@ def glance_section(print, bills, link, about) -> None:
     print(f"| **total** | {len(all_bills)} | {len(laws)} |")
     print()
 
-    sectors = Counter(k for b in all_bills for k in (b.properties.get("tax_sectors") or ["general"]))
-    law_sectors = Counter(k for b in laws for k in (b.properties.get("tax_sectors") or ["general"]))
-    named = [k for k, _ in sectors.most_common() if k != "general"]
-    print("**Sectors most often touched** (bills · laws): "
-          + "; ".join(f"{SECTOR_LABELS[k]} {sectors[k]} · {law_sectors[k]}" for k in named[:8])
-          + f". {sectors['general']} bills name no sector (general tax rules).\n")
-    for key in ("energy", "fuel", "pensions", "food"):
-        items = [b for b in all_bills if key in (b.properties.get("tax_sectors") or [])]
-        if items:
-            c = _direction_counts(items)
-            print(f"- **{SECTOR_LABELS[key]}:** {len(items)} bills, {c['lowers']} lower taxes, "
-                  f"{c['raises']} raise them, {c['mixed']} do both; "
-                  f"{sum(1 for b in items if b.properties.get('law'))} became law.")
+    by_sector: dict[str, list] = defaultdict(list)
+    for b in all_bills:
+        for k in b.properties.get("tax_sectors") or ["general"]:
+            by_sector[k].append(b)
+    print("### Percentages by sector\n")
+    print(f"*Share of bills* is out of all {len(all_bills)}; a bill can be in several sectors, so it adds up to "
+          "more than 100%. The other percentages are out of the sector's own bills.\n")
+    print("| sector | bills | share of bills | lower taxes | raise taxes | mixed | no clear direction | became law |")
+    print("|---|---|---|---|---|---|---|---|")
+    for k in sorted(by_sector, key=lambda k: (k == "general", -len(by_sector[k]))):
+        items = by_sector[k]
+        n, c = len(items), _direction_counts(items)
+        cells = [c["lowers"], c["raises"], c["mixed"], c["neutral"],
+                 sum(1 for b in items if b.properties.get("law"))]
+        print(f"| {SECTOR_LABELS[k]} | {n} | {n / len(all_bills):.0%} | "
+              + " | ".join(f"{x / n:.0%}" for x in cells) + " |")
     print()
 
     manual_dir = sum(1 for b in all_bills if b.properties.get("tax_direction_method") == "manual")
@@ -310,6 +313,21 @@ def glance_section(print, bills, link, about) -> None:
         print(f"> *Based on:* {p.get('tax_direction_basis', '')}  ")
         print(f"> **Sectors:** {_sectors(example)}  ")
         print(f"> *Based on:* {p.get('tax_sectors_basis', '')}\n")
+    rated = sorted((b for b in all_bills if b.properties.get("tax_rates")),
+                   key=lambda b: b.properties.get("registered") or "", reverse=True)
+    print("### Bills that state a percentage\n")
+    print(f"{len(rated)} of the {len(all_bills)} bills give a percentage in their title or summary; newest first. "
+          "\"19% → 5%\" means the text gives both the old and the new rate. A single number can be a tax rate, "
+          "but also a deduction or a ceiling: the last column quotes the text.\n")
+    print("| bill | percentage | sector | direction | law | in the text |")
+    print("|---|---|---|---|---|---|")
+    for b in rated:
+        p = b.properties
+        quote = (p.get("tax_rates_basis") or "").replace("|", "\\|")
+        print(f"| {link(b.id)} | {', '.join(p['tax_rates'])} | {_sectors(b)} | "
+              f"{SEGMENT_LABEL.get(p.get('tax_direction'), 'no clear direction')} | {p.get('law') or '—'} | {quote} |")
+    print()
+
     print("The full list of laws, with both guesses and their words, is at the end: "
           "[[#All tax bills that became law]].\n")
 
@@ -323,15 +341,15 @@ def laws_table(print, bills, link, about) -> None:
     print(f"{len(laws)} laws: " + ", ".join(f"{c[s.key]} {s.label}" for s in DIRECTION_SEGMENTS) + ". "
           "Oldest first. *Based on* quotes the words each guess rests on; \"set by hand\" marks a correction "
           "from `data/manual/tax_direction.yaml`.\n")
-    print("| law | bill | proposed by | about | direction | sectors | based on |")
-    print("|---|---|---|---|---|---|---|")
+    print("| law | bill | proposed by | about | direction | percentage | sectors | based on |")
+    print("|---|---|---|---|---|---|---|---|")
     for b in laws:
         p = b.properties
         who = "Government" if p.get("initiative_type") == "government" else "MPs"
         basis = " · ".join(x for x in (p.get("tax_direction_basis"), p.get("tax_sectors_basis")) if x)
         basis = basis.replace("|", "\\|")
         print(f"| {p['law']} ({p.get('law_date', '')}) | {link(b.id)} | {who} | {about(b.id, 60)} | "
-              f"{SEGMENT_LABEL.get(p.get('tax_direction'), 'no clear direction')} | {_sectors(b)} | {basis} |")
+              f"{SEGMENT_LABEL.get(p.get('tax_direction'), 'no clear direction')} | {', '.join(p.get('tax_rates') or []) or '—'} | {_sectors(b)} | {basis} |")
 
 
 def _direction_counts(items) -> dict[str, int]:
