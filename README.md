@@ -38,14 +38,14 @@ conngraph stats
 Then look at it:
 
 ```bash
-conngraph export obsidian exports/vault                         # everything; bills show vote tallies
-conngraph export obsidian exports/vault --exclude-types VOTED   # cleaner graph: initiators and parties only
-conngraph export obsidian exports/vault --photos download       # save MP photos into the vault (offline)
-conngraph export obsidian exports/vault --no-charts             # without the SVG charts
+conngraph export obsidian exports/taxation-vault                         # everything; bills show vote tallies
+conngraph export obsidian exports/taxation-vault --exclude-types VOTED   # cleaner graph: initiators and parties only
+conngraph export obsidian exports/taxation-vault --photos download       # save MP photos into the vault (offline)
+conngraph export obsidian exports/taxation-vault --no-charts             # without the SVG charts
 conngraph export gexf exports/taxation.gexf --layers legislative,political
 
 # the summary report, with [[links]] to the notes, inside the vault
-python scripts/taxation_report.py --out "exports/vault/Who decides taxation.md"
+python scripts/taxation_report.py --out "exports/taxation-vault/Who decides taxation.md"
 ```
 
 ### Groups: who is tied to whom outside the party
@@ -53,9 +53,9 @@ python scripts/taxation_report.py --out "exports/vault/Who decides taxation.md"
 ```bash
 conngraph fetch cdep --since 2021      # also reads committees, CVs and declarations of interests (~50 min the first time)
 conngraph fetch wikidata               # birthplaces, schools and family ties for the people now in the graph
-conngraph export obsidian exports/vault
-conngraph groups exports/vault                 # personal ties: family, village, schoolmates, companies, associations
-conngraph groups exports/vault --lens work     # committees, delegations, bills signed together
+conngraph export obsidian exports/taxation-vault
+conngraph groups exports/taxation-vault                 # personal ties: family, village, schoolmates, companies, associations
+conngraph groups exports/taxation-vault --lens work     # committees, delegations, bills signed together
 ```
 
 `Groups (personal ties).md` in the vault lists the groups with their party mix and what binds them,
@@ -79,8 +79,8 @@ conngraph stats
 
 conngraph export gexf     exports/graph.gexf                  # all of time; Gephi timeline = time slider
 conngraph export gexf     exports/2020.gexf --at 2020-06-01   # snapshot on one day
-conngraph export obsidian exports/vault --from 2016 --to 2020 # ties active at any point in a window
-conngraph export obsidian exports/vault --layers business,family
+conngraph export obsidian exports/taxation-vault --from 2016 --to 2020 # ties active at any point in a window
+conngraph export obsidian exports/taxation-vault --layers business,family
 ```
 
 - **Gephi:** open the `.gexf` file and enable the timeline (Window → Timeline). Edges carry `layer`,
