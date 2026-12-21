@@ -29,8 +29,10 @@ DIRECTION_SEGMENTS = [charts.Segment("lowers", "lowers taxes", charts.BLUE),
                       charts.Segment("mixed", "mixed", charts.MID),
                       charts.Segment("neutral", "no clear direction", charts.MID_LIGHT),
                       charts.Segment("raises", "raises taxes", charts.RED)]
+SEGMENT_LABEL = {s.key: s.label for s in DIRECTION_SEGMENTS}
 DIRECTION_WORD = {"lowers": "lowers", "raises": "raises", "mixed": "mixed", "neutral": "—", "unknown": "?"}
 from conngraph.sources.common import GOVERNMENT_ID
+from conngraph.sources.tax_sector import SECTOR_LABELS
 
 
 def _days(a: str, b: str) -> int:
@@ -160,6 +162,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
             print(f"| {link(b.id)} | {about(b.id)} | {direction(b)} | {p['law']} ({p.get('law_date', '')}) | {days} |")
 
         directions_section(print, chart, bills, by_type, initiated, votes, link, group, about, direction)
+        sectors_section(print, chart, bills, votes, link, group, about, direction)
 
         print("\n## Most active MPs proposing tax changes\n")
         per_person: Counter = Counter()
@@ -348,6 +351,74 @@ def directions_section(print, chart, bills, by_type, initiated, votes, link, gro
             n = sum(c.values())
             cells += [f"{c['for'] / n:.0%}" if n else "—", str(n)]
         print(f"| {group(g)} | " + " | ".join(cells) + " |")
+
+
+def sectors_section(print, chart, bills, votes, link, group, about, direction) -> None:
+    """Which sectors do the tax bills touch, which way, and how the groups vote on each."""
+    all_bills = list(bills.values())
+    by_sector: dict[str, list] = defaultdict(list)
+    for b in all_bills:
+        for sector in b.properties.get("tax_sectors") or ["general"]:
+            by_sector[sector].append(b)
+    order = sorted(by_sector, key=lambda k: (k == "general", -len(by_sector[k])))
+    print("\n## Which sectors do the tax bills touch?\n")
+    print("Also **a guess from the words of the title and summary**: each sector has its own words "
+          "(\"energie electrică\", \"gaze naturale\" for energy; \"carburanți\", \"motorină\" for fuel; "
+          "\"pensii\" for pensions; \"alimente\", \"pâine\" for food, and so on). A bill can touch several "
+          "sectors, so the rows add up to more than the number of bills. A bill that names no sector is under "
+          "*General tax rules*. Each bill note shows its sectors and the words they rest on; correct a bill "
+          "with `sectors: [energy, fuel]` under its number in `data/manual/tax_direction.yaml`.\n")
+    print("| sector | lowers | mixed | no clear direction | raises | bills | became law |")
+    print("|---|---|---|---|---|---|---|")
+    rows = []
+    for k in order:
+        items = by_sector[k]
+        c = _direction_counts(items)
+        rows.append((SECTOR_LABELS.get(k, k), c))
+        laws = sum(1 for b in items if b.properties.get("law"))
+        print(f"| {SECTOR_LABELS.get(k, k)} | {c['lowers']} | {c['mixed']} | {c['neutral']} | {c['raises']} "
+              f"| {len(items)} | {laws} |")
+    print()
+    chart("taxation-sectors.svg", charts.stacked_bars(
+        rows, DIRECTION_SEGMENTS, title="Which sectors do the tax bills touch?",
+        subtitle="Number of bills per sector, by direction · a bill can be in several sectors",
+        tip="total"))
+
+    finals = [v for v in votes if (v.properties.get("subject") or "").lower().startswith("vot final")
+              and v.target in bills and v.properties["option"] != "not_voting"]
+    sizes = Counter(v.properties.get("group") or "?" for v in finals)
+    groups = [g for g, n in sizes.most_common() if n >= 200][:7]
+    if finals and groups:
+        print("### How the groups vote, by sector (final votes)\n")
+        print("Share of each group's votes cast 'for' on the final votes of bills in the sector, not voting "
+              "left out; in brackets, how many bills of the sector reached a final vote. Low shares mark the "
+              "sectors where a group is in opposition.\n")
+        print("| sector | " + " | ".join(group(g) for g in groups) + " |")
+        print("|---|" + "---|" * len(groups))
+        for k in order:
+            ids = {b.id for b in by_sector[k]}
+            here = [v for v in finals if v.target in ids]
+            voted = {v.target for v in here}
+            if len(voted) < 2:
+                continue
+            cells = []
+            for g in groups:
+                mine = [v for v in here if (v.properties.get("group") or "?") == g]
+                cells.append(f"{sum(v.properties['option'] == 'for' for v in mine) / len(mine):.0%}" if mine else "—")
+            print(f"| {SECTOR_LABELS.get(k, k)} ({len(voted)}) | " + " | ".join(cells) + " |")
+
+    print("\n### Laws by sector\n")
+    print("Bills that became law, oldest first, with the direction guessed for each.\n")
+    for k in order:
+        laws = sorted((b for b in by_sector[k] if b.properties.get("law")),
+                      key=lambda b: b.properties.get("law_date") or "")
+        if not laws:
+            continue
+        print(f"**{SECTOR_LABELS.get(k, k)}** ({len(laws)})\n")
+        for b in laws:
+            p = b.properties
+            print(f"- {link(b.id).replace(chr(92) + '|', '|')} · {SEGMENT_LABEL.get(p.get('tax_direction'), 'no clear direction')} · {p['law']} · {about(b.id)}")
+        print()
 
 
 if __name__ == "__main__":

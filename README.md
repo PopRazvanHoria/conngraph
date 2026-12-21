@@ -66,7 +66,9 @@ godparent ties from the press can be added by hand: copy `data/manual/family.exa
 Each bill also gets a guess of whether it **raises or lowers taxes**, read from its summary, with
 the words the guess rests on shown in the bill note. To correct a guess, add a line to
 `data/manual/tax_direction.yaml` (for example `PL-x 639/2024: raises`) and run `conngraph fetch cdep`
-again; it rebuilds from the cache in a few seconds.
+again; it rebuilds from the cache in a few seconds. Bills are also tagged with the **sectors** they
+touch (energy, fuel, pensions, food, wages, health, ...), the same way; correct them with
+`PL-x 639/2024: { sectors: [energy, fuel] }` in the same file (a `direction:` can go next to it).
 
 ## Usage
 

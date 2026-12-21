@@ -168,7 +168,9 @@ def load_overrides(path: str | Path) -> dict[str, dict[str, str]]:
     overrides = {}
     for number, value in raw.items():
         entry = {"direction": value} if isinstance(value, str) else dict(value or {})
-        if entry.get("direction") not in DIRECTIONS:
+        if "direction" not in entry and "sectors" in entry:
+            pass  # only the sectors are corrected
+        elif entry.get("direction") not in DIRECTIONS:
             raise ValueError(f"{path}: {number}: direction must be one of {', '.join(DIRECTIONS)}")
         overrides[str(number).strip()] = entry
     return overrides
@@ -177,7 +179,7 @@ def load_overrides(path: str | Path) -> dict[str, dict[str, str]]:
 def annotate(bill_props: dict[str, Any], overrides: dict[str, dict[str, str]] | None = None) -> None:
     """Add tax_direction, tax_direction_basis and tax_direction_method to a Bill's properties."""
     manual = (overrides or {}).get(str(bill_props.get("number", "")).strip())
-    if manual:
+    if manual and manual.get("direction"):
         bill_props["tax_direction"] = manual["direction"]
         bill_props["tax_direction_basis"] = manual.get("note") or "set by hand"
         bill_props["tax_direction_method"] = "manual"

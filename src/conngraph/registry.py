@@ -14,7 +14,7 @@ import yaml
 
 from .models import CONFIDENCE_LEVELS, END_REASONS, Edge, Node, normalize_date
 
-PROPERTY_TYPES = ("string", "number", "integer", "boolean", "date", "enum")
+PROPERTY_TYPES = ("string", "number", "integer", "boolean", "date", "enum", "list")
 
 
 class SchemaError(ValueError):
@@ -55,6 +55,12 @@ class PropertySpec:
                 return f"{self.name}: {exc}"
         if kind == "enum" and value not in self.values:
             return f"{self.name}: {value!r} is not one of {list(self.values)}"
+        if kind == "list":  # a list of strings; with 'values', each item must be one of them
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                return f"{self.name}: expected a list of strings, got {value!r}"
+            wrong = [v for v in value if self.values and v not in self.values]
+            if wrong:
+                return f"{self.name}: {wrong} not among {list(self.values)}"
         return None
 
 

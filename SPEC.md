@@ -167,6 +167,13 @@ Limits: it counts bills, not money; bills that only approve an emergency ordinan
 the ordinance did, so they come out "neutral"; and the big packages adopted by assuming
 responsibility are missing altogether.
 
+**Which sectors?** Each Bill also gets `tax_sectors`, a list (energy, fuel, pensions, food,
+alcohol_tobacco, health, housing, agriculture, transport, labour, business, banking, gambling,
+environment, families, local_taxes, tax_administration, sport_culture, it_digital, or `general` when
+none is named), guessed from sector words in its title and summary (`sources/tax_sector.py`), with
+`tax_sectors_basis` quoting the words. A hand correction is `sectors: [...]` under the bill in the same
+`data/manual/tax_direction.yaml`. The schema's `list` property type exists for this.
+
 ---
 
 ## 6. Analysis

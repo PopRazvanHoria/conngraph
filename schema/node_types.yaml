@@ -1,4 +1,5 @@
-# Node types. Property types: string, number, integer, boolean, date, enum (with values).
+# Node types. Property types: string, number, integer, boolean, date, enum (with values),
+# list (a list of strings; with values, each item must be one of them).
 # A property can be written as `name: type` or `name: {type: ..., required: true, values: [...]}`.
 # Never delete a type: set `deprecated: true` and `replaced_by: OtherType`.
 
@@ -80,6 +81,10 @@ Bill:
     tax_direction: { type: enum, values: [raises, lowers, mixed, neutral, unknown] }
     tax_direction_basis: string
     tax_direction_method: { type: enum, values: [keywords, manual] }
+    # Which sectors the bill touches (energy, fuel, pensions, food, ...), guessed from the same
+    # text; tax_sectors_basis keeps the matched words. See src/conngraph/sources/tax_sector.py.
+    tax_sectors: { type: list, values: [energy, fuel, pensions, food, alcohol_tobacco, health, housing, agriculture, transport, labour, business, banking, gambling, environment, families, local_taxes, tax_administration, sport_culture, it_digital, general] }
+    tax_sectors_basis: string
   style: { shape: square, color: "#7a4fc4" }
   since_version: 1
 

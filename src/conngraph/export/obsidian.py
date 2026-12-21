@@ -174,6 +174,17 @@ def _tax_direction_line(props: dict[str, Any]) -> str:
                else f"  \n*Note:* {basis}" if basis and basis != "set by hand" else ""))
 
 
+def _tax_sectors_line(props: dict[str, Any]) -> str:
+    """Which sectors the bill touches, and the words that guess rests on."""
+    from ..sources.tax_sector import SECTOR_LABELS
+
+    names = ", ".join(SECTOR_LABELS.get(s, s) for s in props["tax_sectors"])
+    basis = props.get("tax_sectors_basis")
+    manual = basis == "set by hand"
+    return (f"**Sectors:** {names} *({'set by hand' if manual else 'guessed from the summary below'})*"
+            + (f"  \n*Based on:* {basis}" if basis and not manual else ""))
+
+
 # Image properties shown at the top of a note: (url property, credit property).
 IMAGE_PROPERTIES = (("photo_url", "photo_credit", "Photo"), ("logo_url", "logo_credit", "Logo"))
 _HIDDEN_PROPERTIES = {p for url, credit, _ in IMAGE_PROPERTIES for p in (url, credit)}
@@ -339,6 +350,8 @@ def export_obsidian(
                 body += [embed, ""]
         if node.properties.get("tax_direction"):
             body += [_tax_direction_line(node.properties), ""]
+        if node.properties.get("tax_sectors"):
+            body += [_tax_sectors_line(node.properties), ""]
         for key in _LONG_PROPERTIES:
             if node.properties.get(key):
                 body += [f"> {node.properties[key]}", ""]
