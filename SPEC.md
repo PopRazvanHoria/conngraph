@@ -174,6 +174,14 @@ none is named), guessed from sector words in its title and summary (`sources/tax
 `tax_sectors_basis` quoting the words. A hand correction is `sectors: [...]` under the bill in the same
 `data/manual/tax_direction.yaml`. The schema's `list` property type exists for this.
 
+**Offices and parties from Wikidata.** `fetch wikidata` also reads the offices people held (P39):
+ministers, prime ministers, presidents of a chamber, secretaries of state, MEPs, mayors, county
+councillors, prefects (`OFFICE_KINDS` in `sources/wikidata.py`), as HOLDS_ROLE edges with a `kind`.
+Generic items with no place ("council member", "director") are left out, since one node for them would
+join unrelated people. Seats in Parliament before 2004, which OpenSanctions lacks, come from the same
+query, and `wikidata_party` keeps each person's most recent party (P102). `scripts/leaders_report.py`
+compares the MPs who reached a top office with the others (`analysis/leaders.py`).
+
 **Which percentages?** `tax_rates` lists the percentages a bill's text states (`sources/tax_rates.py`),
 with the quoted words in `tax_rates_basis`. "19% → 5%" only when the text gives both numbers; a single
 number may be a rate, a deduction or a ceiling.

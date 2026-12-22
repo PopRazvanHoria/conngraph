@@ -17,14 +17,15 @@ localities by name and county, and kept only when that gives exactly one place.
 from __future__ import annotations
 
 import json
+import re
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
-from collections import defaultdict
 from datetime import date
 from typing import Any, Callable, Iterable
 
 from .cdep_background import place_text_key, school_key
-from .common import slug
+from .common import CHAMBER_ID, GOVERNMENT_ID, SENATE_ID, slug
 from .fetch import Fetcher
 
 SPARQL = "https://query.wikidata.org/sparql"
@@ -88,6 +89,49 @@ def person_facts(fetcher: Fetcher, qids: list[str]) -> list[dict[str, Any]]:
                          "label": b.get("valueLabel", {}).get("value"), "start": _year(b.get("start", {}).get("value")),
                          "end": _year(b.get("end", {}).get("value"))})
     return rows
+
+
+def positions(fetcher: Fetcher, qids: list[str]) -> list[dict[str, Any]]:
+    """Rows of (person, position, label, start, end) for the offices people held (P39)."""
+    rows = []
+    for batch in _batches(sorted(set(qids)), 80):
+        values = " ".join(f"wd:{q}" for q in batch)
+        sparql = f"""SELECT ?person ?value ?valueLabel ?valueEnLabel ?start ?end WHERE {{
+  VALUES ?person {{ {values} }}
+  ?person p:P39 ?st . ?st ps:P39 ?value .
+  OPTIONAL {{ ?st pq:P580 ?start }} OPTIONAL {{ ?st pq:P582 ?end }}
+  OPTIONAL {{ ?value rdfs:label ?valueEnLabel FILTER(LANG(?valueEnLabel) = "en") }}
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "ro,en". ?value rdfs:label ?valueLabel }}
+}}"""
+        for b in _query(fetcher, sparql):
+            rows.append({"person": _q(b, "person"), "value": _q(b, "value"),
+                         "label": b.get("valueLabel", {}).get("value"),
+                         "label_en": b.get("valueEnLabel", {}).get("value"),
+                         "start": (b.get("start", {}).get("value") or "")[:10] or None,
+                         "end": (b.get("end", {}).get("value") or "")[:10] or None})
+    return rows
+
+
+def parties(fetcher: Fetcher, qids: list[str]) -> dict[str, str]:
+    """Each person's most recent party on Wikidata (P102): the one with no end, else the latest start."""
+    best: dict[str, tuple[tuple, str]] = {}
+    for batch in _batches(sorted(set(qids)), 150):
+        values = " ".join(f"wd:{q}" for q in batch)
+        sparql = f"""SELECT ?person ?partyLabel ?start ?end WHERE {{
+  VALUES ?person {{ {values} }}
+  ?person p:P102 ?st . ?st ps:P102 ?party .
+  OPTIONAL {{ ?st pq:P580 ?start }} OPTIONAL {{ ?st pq:P582 ?end }}
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "ro,en". }}
+}}"""
+        for b in _query(fetcher, sparql):
+            person, label = _q(b, "person"), b.get("partyLabel", {}).get("value")
+            if not label:
+                continue
+            end, start = b.get("end", {}).get("value") or "", b.get("start", {}).get("value") or ""
+            rank = (not end, end, start)
+            if person not in best or rank > best[person][0]:
+                best[person] = (rank, label)
+    return {person: label for person, (_, label) in best.items()}
 
 
 def item_details(fetcher: Fetcher, qids: Iterable[str]) -> dict[str, dict[str, Any]]:
@@ -177,6 +221,85 @@ def _evidence(q: str, note: str | None = None) -> list[dict]:
     if note:
         ev["note"] = note
     return [ev]
+
+
+# Offices (P39), by their English label: (kind, level, pattern). The first match wins. Seats in
+# Parliament are already known from the Chamber and OpenSanctions, so they are left out here.
+OFFICE_KINDS = [
+    ("parliament", None, r"^member of the (chamber of deputies|senate) of romania$|^senator$|^deputy$"),
+    ("prime_minister", "national", r"^(deputy )?prime[ -]minister of romania"),
+    ("chamber_president", "national", r"^president of the (chamber of deputies|senate) of romania"),
+    ("minister", "national", r"^(former )?minister\b|^minister-delegate"),
+    ("secretary_of_state", "national", r"^secretary of state$"),
+    ("constitutional_court", "national", r"constitutional court of romania"),
+    ("mep", "european", r"^member of the european parliament$"),
+    ("county_council", "county", r"county council|county councillor|general council of bucharest"),
+    ("prefect", "county", r"^(sub-?)?prefect of "),
+    ("mayor", "local", r"^(general )?mayor of "),
+    ("deputy_mayor", "local", r"^deputy mayor of "),
+    ("local_council", "local", r"local council(lor)? of |^city councillor of "),
+]
+# Generic items name a role, not a place ("council member", "director"): one node for them would join
+# everyone who ever held such a title anywhere, so they are only linked when the role has one home.
+GENERIC_HOME = {"secretary_of_state": GOVERNMENT_ID}
+
+
+def office_kind(label_en: str | None) -> tuple[str, str | None] | None:
+    """(kind, level) of an office by its English label, or None for one that is not tracked."""
+    text = (label_en or "").strip().lower()
+    for kind, level, pattern in OFFICE_KINDS:
+        if re.search(pattern, text):
+            return kind, level
+    return None
+
+
+def _offices(rows: list[dict], by_q: dict[str, str], nodes: dict, edges: list) -> Counter:
+    counts: Counter = Counter()
+    seen = set()
+    for r in rows:
+        if r["start"] and r["end"] and r["end"] < r["start"]:
+            r = {**r, "end": None}  # inverted dates on Wikidata: keep the start only
+        found = office_kind(r["label_en"])
+        if not found or not r["value"]:
+            continue
+        kind, level = found
+        if kind == "parliament":
+            # Seats from 2004 on come from OpenSanctions and the Chamber; Wikidata fills in the earlier ones.
+            if not r["start"] or r["start"] >= "2004" or "senate" not in r["label_en"].lower() and \
+                    "chamber" not in r["label_en"].lower():
+                continue
+            senate = "senate" in r["label_en"].lower()
+            target, role = (SENATE_ID, "senator") if senate else (CHAMBER_ID, "deputat")
+            key = (by_q[r["person"]], target, r["start"], r["end"])
+            if key not in seen:
+                seen.add(key)
+                edges.append({"type": "HOLDS_ROLE", "source": key[0], "target": target,
+                              "properties": {"role": role, "kind": "parliament"}, "valid_from": r["start"],
+                              **({"valid_to": r["end"]} if r["end"] else {}),
+                              "evidence": _evidence(r["person"], f"position held: {r['label_en']}")})
+                counts["parliament (before 2004)"] += 1
+            continue
+        target = GENERIC_HOME.get(kind) or f"inst:wd-{r['value'].lower()}"
+        if target == GOVERNMENT_ID:
+            nodes.setdefault(target, {"id": target, "type": "Institution", "label": "Guvernul României",
+                                      "properties": {"level": "national"}})
+        else:
+            nodes.setdefault(target, {"id": target, "type": "Institution", "label": r["label"] or r["label_en"],
+                                      "properties": {"level": level, "wikidata_id": r["value"]}})
+        key = (by_q[r["person"]], target, r["start"], r["end"])
+        if key in seen:
+            continue
+        seen.add(key)
+        edge = {"type": "HOLDS_ROLE", "source": key[0], "target": target,
+                "properties": {"role": r["label"] or r["label_en"], "kind": kind},
+                "evidence": _evidence(r["person"], f"position held: {r['label_en']}")}
+        if r["start"]:
+            edge["valid_from"] = r["start"]
+        if r["end"]:
+            edge["valid_to"] = r["end"]
+        edges.append(edge)
+        counts[kind] += 1
+    return counts
 
 
 def to_import(fetcher: Fetcher, people: list[dict[str, Any]], today: date | None = None,
@@ -297,6 +420,15 @@ def to_import(fetcher: Fetcher, people: list[dict[str, Any]], today: date | None
         edges.append({"type": "FAMILY", "subtype": subtype, "source": source, "target": target,
                       "evidence": _evidence(r["person"], "parent: the first person is the parent of the second"
                                             if subtype == "parent" else None)})
+    offices = _offices(positions(fetcher, list(by_q)), by_q, nodes, edges)
+    labels = {p["id"]: p.get("label") or p["id"] for p in people}
+    party = parties(fetcher, list(by_q))
+    for q, name in party.items():
+        person = by_q[q]
+        node = nodes.setdefault(person, {"id": person, "type": "Person", "label": labels[person], "properties": {}})
+        node["properties"]["wikidata_party"] = name
+    log(f"wikidata: a party for {len(party)} people")
+    log("wikidata: offices held: " + ", ".join(f"{n} {k}" for k, n in offices.most_common()))
     log(f"wikidata: {len(born)} birthplaces, {len(school_rows)} school records, "
         f"{len(seen_pairs)} family ties ({skipped_minors} minors left out)")
     return {"nodes": list(nodes.values()), "edges": edges}

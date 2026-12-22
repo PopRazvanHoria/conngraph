@@ -30,6 +30,8 @@ HOLDS_ROLE:
   temporal: true
   properties:
     role: { type: string, required: true }
+    # Set for offices read from Wikidata (sources/wikidata.py OFFICE_KINDS).
+    kind: { type: enum, values: [parliament, prime_minister, chamber_president, minister, secretary_of_state, constitutional_court, mep, county_council, prefect, mayor, deputy_mayor, local_council] }
   clustering: true
   since_version: 1
 

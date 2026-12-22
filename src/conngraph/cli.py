@@ -54,7 +54,7 @@ def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
     raw = Path(args.raw)
     if args.source == "wikidata":
         from .sources import wikidata
-        people = [{"id": n.id, "wikidata_id": n.properties.get("wikidata_id"),
+        people = [{"id": n.id, "label": n.label, "wikidata_id": n.properties.get("wikidata_id"),
                    "birthplace_text": n.properties.get("birthplace_text")} for n in store.iter_nodes(["Person"])]
         # The query service limits query time per minute: go slower than for web pages.
         fetcher = Fetcher(raw / "wikidata", delay=max(args.delay, 5.0), refresh=args.refresh, retries=5)

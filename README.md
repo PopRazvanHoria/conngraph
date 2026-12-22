@@ -46,6 +46,7 @@ conngraph export gexf exports/taxation.gexf --layers legislative,political
 
 # the summary report, with [[links]] to the notes, inside the vault
 python scripts/taxation_report.py --out "exports/taxation-vault/Who decides taxation.md"
+python scripts/leaders_report.py --out "exports/taxation-vault/Who reaches the top.md"   # ministers vs other MPs
 ```
 
 ### Groups: who is tied to whom outside the party
