@@ -35,6 +35,7 @@ Nodes are things with an identity. Relationships are never node attributes; they
 | `Party`       | political party                             | abbreviation, founded, dissolved      |
 | `Institution` | ministry, city hall, county council, …      | level, county                         |
 | `Contract`    | public procurement award                    | value_lei, signed, cpv, seap_id       |
+| `Bill`        | a legislative file in Parliament            | number, registered, initiative_type, law, law_date |
 
 Contracts are nodes because a contract connects several parties (authority, winner, subcontractors).
 
@@ -53,6 +54,8 @@ Node ids are stable, readable strings with a type prefix, e.g. `person:ana-exemp
 | `FAMILY`        | Person ↔ Person             | family    | spouse, child, sibling, naș, … |
 | `AWARDED_BY`    | Contract → Institution      | money     | who paid                       |
 | `AWARDED_TO`    | Contract → Company          | money     | who won                        |
+| `INITIATED`     | Person/Institution → Bill   | legislative | proposed the bill (MPs, or the Government) |
+| `VOTED`         | Person → Bill               | legislative | one recorded vote: for, against, abstain, not voting |
 
 The full, authoritative definitions are in `schema/edge_types.yaml`.
 
@@ -132,13 +135,78 @@ sources ──► raw documents ──► extractors ──► entity resolution
 ```
 
 - **Sources are plugins.** Each produces raw documents and normalized nodes and edges. A new source never touches the core.
-- **Entity resolution** (planned): deciding that "Ion Popescu" in an ANI declaration and in the ONRC
-  registry is the same person, using county, birth year, roles and co-occurring entities. Merges are
-  recorded, never silent.
+- **Entity resolution:** deciding that "Ion Popescu" in two sources is the same person. Today: node ids
+  from stable external ids (Wikidata via OpenSanctions), and OpenSanctions' links from each person to
+  their cdep.ro profile in every legislature. When two sources describe the same node, they are
+  **merged**: the first label is kept, other spellings become aliases, properties are combined.
+  Planned: matching by name, birth date and county for sources without shared ids (senators, ANI, ONRC).
+
+### 5.1 Sources so far
+
+| Source | What it gives | Notes |
+|--------|---------------|-------|
+| OpenSanctions `ro_cdep_deputies` (FtM) | deputies 2004–today, birth dates, Wikidata ids, dated terms, cdep.ro ids | party list is undated, so not used; free for non-commercial use (CC BY-NC 4.0) |
+| cdep.ro bill search + bill pages | bills on the Fiscal Code and fiscal-budget measures: initiators (with parliamentary group), Government vs MPs, stage, resulting law | `--since`, `--terms` choose the scope |
+| cdep.ro nominal votes | every deputy's vote and group at the time | Chamber votes only; Senate votes are on senat.ro (not yet) |
+| cdep.ro profiles | **dated** party membership (month precision), mandate start; committees, friendship groups and delegations with roles (dated when the page says "din"/"până în") | memberships still open when a legislature ended get `end_reason: unknown`, `last_seen` = end of legislature |
+| cdep.ro CVs (`&pag=0`) | education with years; birthplace as written | free text in several formats; a high school counts only with its town; e-mails and addresses are never read |
+| cdep.ro declarations of interests (PDF) | company shares (SHAREHOLDER), board seats (ADMINISTRATOR), associations, foundations, unions, professional bodies (INVOLVED_IN) | newest declaration per legislature; `last_seen` = declaration date, start unknown; party posts and contracts not read |
+| Wikidata (CC0) | birthplace with village → commune → county (SIRUTA), schools with years, family ties | relatives only if they have their own item; never minors; CV birthplaces are matched to a locality only when name and county give one place |
+| Hand-typed YAML (`data/manual/family.yaml`, not in git) | family and godparent (nași) ties from declarations and the press | every tie needs its evidence; see `data/manual/family.example.yaml` |
+
+Known gaps: which minister drafted a Government bill (needs the signatures on the ordinance text);
+laws adopted when the Government "assumes responsibility" have no vote on the text; Senate votes.
+
+**Raise or lower taxes?** cdep.ro does not say. Each Bill gets `tax_direction`
+(raises / lowers / mixed / neutral / unknown), guessed from Romanian phrases in its summary
+(`sources/tax_direction.py`), with `tax_direction_basis` quoting the phrases and
+`tax_direction_method: keywords`. Removed reliefs are read first ("eliminarea scutirilor" is a raise),
+then cuts, then other raises, so "introducerea unei cote reduse" is a cut. Fighting evasion is not a
+raise. Hand corrections live in `data/manual/tax_direction.yaml` (`tax_direction_method: manual`).
+Limits: it counts bills, not money; bills that only approve an emergency ordinance rarely say what
+the ordinance did, so they come out "neutral"; and the big packages adopted by assuming
+responsibility are missing altogether.
+
+**Which sectors?** Each Bill also gets `tax_sectors`, a list (energy, fuel, pensions, food,
+alcohol_tobacco, health, housing, agriculture, transport, labour, business, banking, gambling,
+environment, families, local_taxes, tax_administration, sport_culture, it_digital, or `general` when
+none is named), guessed from sector words in its title and summary (`sources/tax_sector.py`), with
+`tax_sectors_basis` quoting the words. A hand correction is `sectors: [...]` under the bill in the same
+`data/manual/tax_direction.yaml`. The schema's `list` property type exists for this.
+
+**Offices and parties from Wikidata.** `fetch wikidata` also reads the offices people held (P39):
+ministers, prime ministers, presidents of a chamber, secretaries of state, MEPs, mayors, county
+councillors, prefects (`OFFICE_KINDS` in `sources/wikidata.py`), as HOLDS_ROLE edges with a `kind`.
+Generic items with no place ("council member", "director") are left out, since one node for them would
+join unrelated people. Seats in Parliament before 2004, which OpenSanctions lacks, come from the same
+query, and `wikidata_party` keeps each person's most recent party (P102). `scripts/leaders_report.py`
+compares the MPs who reached a top office with the others (`analysis/leaders.py`).
+
+**Which percentages?** `tax_rates` lists the percentages a bill's text states (`sources/tax_rates.py`),
+with the quoted words in `tax_rates_basis`. "19% → 5%" only when the text gives both numbers; a single
+number may be a rate, a deduction or a ceiling.
 
 ---
 
-## 6. Analysis (planned)
+## 6. Analysis
+
+### 6.1 Groups from shared ties (done: `conngraph groups`)
+
+Everything two people share becomes a tie between them: born in the same village (or in villages of one
+commune), the same high school or university **in the same years** (overlapping periods, or graduation
+years at most 3 apart), a company, an association, a committee, a delegation, a friendship group, a
+bill signed together, a family tie. Kinds weigh differently (`analysis/groups.py`, `TIES`), and the
+weight of a shared thing is split among its members, so big committees and universities do not glue
+everyone together. Three lenses: **personal** (family, birthplace, schools, companies, associations),
+**work** (parliamentary bodies, co-signed bills), **all**.
+
+Groups are Louvain communities over these ties, run with several seeds. Each group reports its
+**stability** (share of member pairs together in every run), its **party mix**, how far it goes
+**across parties** (1 − share of the largest party) and what binds it. The overview also lists the
+strongest ties between people of different parties. A group is a pattern in the data, not a claim
+that its members act together.
+
+### 6.2 Planned
 
 - **Node clusters:** Leiden/Louvain per layer and per time snapshot, with stability checks across runs and resolutions.
 - **Cluster tracking:** match clusters between snapshots by membership overlap to get births, growth,
@@ -192,10 +260,11 @@ Obsidian export (one note per node) are the views.
 
 | Iteration | Scope                                                                                      |
 |-----------|--------------------------------------------------------------------------------------------|
-| **1**     | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
-| 2         | First real source (cdep.ro: deputies, parties, roles), raw document store                  |
+| 1 ✓       | Schema registry, SQLite store, time model, JSON import, GEXF and Obsidian export, fictional sample data |
+| **2** ✓   | Taxation: OpenSanctions deputies, cdep.ro tax bills, initiators, nominal votes, dated party membership; cached raw documents; node merging; colored Obsidian vault with vote tallies |
 | 3         | Entity resolution; company data (ONRC open data on data.gov.ro)                            |
-| 4         | ANI declarations (PDF extraction); SEAP contracts                                          |
-| 5         | Analysis: clusters per layer and snapshot, cluster tracking, cluster cards                 |
+| **3a** ✓  | Personal and work ties: committees, CVs (schools), declarations of interests (companies, associations), Wikidata (birthplace, schools, family); groups with stability and party mix |
+| 4         | ANI declarations of assets; SEAP contracts                                                 |
+| 5         | Cluster tracking over time, edge clusters, cluster cards                                   |
 | 6         | Pattern engine (YAML motifs)                                                               |
 | 7         | Web viewer with time slider, path finder and cluster views                                 |

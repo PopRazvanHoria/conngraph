@@ -1,0 +1,33 @@
+# Family and godparent (nași) ties typed by hand, from public declarations or press reports.
+# Copy this file to family.yaml (kept out of git), fill it in and run:
+#     conngraph import data/manual/family.yaml
+# The people below are invented. Rules:
+#   - every tie needs evidence: the article or document it comes from;
+#   - a relative who holds no public role gets is_public_figure: false, and only if a public
+#     declaration or a credible press report names them; never a minor;
+#   - confidence: documented (an official record), reported (press), inferred (your reading).
+# Ids of people already in the graph: see the "id" in the frontmatter of their note.
+
+nodes:
+  - id: person:example-relative-1
+    type: Person
+    label: Ioana Exemplu
+    properties: { is_public_figure: false }
+
+edges:
+  - type: FAMILY
+    subtype: spouse              # spouse, parent (source is the parent of target), sibling, in_law, nas, relative
+    source: person:example-mp-1
+    target: person:example-relative-1
+    confidence: reported
+    evidence:
+      - { url: "https://example.org/article-about-the-family", doc_type: press, retrieved_at: "2026-12-21" }
+
+  - type: FAMILY
+    subtype: nas                 # godparent at a wedding or a christening
+    source: person:example-mp-2  # the godparent
+    target: person:example-mp-1
+    valid_from: "2015-06"
+    confidence: reported
+    evidence:
+      - { url: "https://example.org/wedding-report", doc_type: press, note: "godparents at the 2015 wedding" }

@@ -1,4 +1,5 @@
-# Node types. Property types: string, number, integer, boolean, date, enum (with values).
+# Node types. Property types: string, number, integer, boolean, date, enum (with values),
+# list (a list of strings; with values, each item must be one of them).
 # A property can be written as `name: type` or `name: {type: ..., required: true, values: [...]}`.
 # Never delete a type: set `deprecated: true` and `replaced_by: OtherType`.
 
@@ -6,9 +7,16 @@ Person:
   description: A politician, a relative or a business partner
   properties:
     birth_year: integer
+    birth_date: date
     county: string
     is_public_figure: boolean
-  style: { shape: circle }
+    wikidata_id: string
+    opensanctions_id: string
+    photo_url: string
+    photo_credit: string
+    wikidata_party: string  # most recent party on Wikidata (P102), for terms the Chamber pages do not cover
+    birthplace_text: string  # as written in the CV; resolved to a Place by `fetch wikidata`
+  style: { shape: circle, color: "#3b6fd4" }
   since_version: 1
 
 Company:
@@ -19,7 +27,7 @@ Company:
     dissolved: date
     caen: string
     county: string
-  style: { shape: square }
+  style: { shape: square, color: "#2a9d63" }
   since_version: 1
 
 Party:
@@ -29,15 +37,19 @@ Party:
     founded: date
     dissolved: date
     merged_into: string
-  style: { shape: diamond }
+    cdep_id: integer
+    logo_url: string
+    logo_credit: string
+  style: { shape: diamond, color: "#d4813b" }
   since_version: 1
 
 Institution:
   description: A public institution (ministry, city hall, county council, state company)
   properties:
-    level: { type: enum, values: [national, county, local], required: true }
+    level: { type: enum, values: [national, county, local, european], required: true }
     county: string
-  style: { shape: hexagon }
+    wikidata_id: string
+  style: { shape: hexagon, color: "#8a8f98" }
   since_version: 1
 
 Contract:
@@ -48,5 +60,73 @@ Contract:
     cpv: string
     procedure: string
     seap_id: string
-  style: { shape: triangle }
+  style: { shape: triangle, color: "#c23b5a" }
   since_version: 1
+
+Bill:
+  description: A legislative file in Parliament (a government bill or an MPs' proposal)
+  properties:
+    number: { type: string, required: true }
+    title: string
+    registered: date
+    initiative_type: { type: enum, values: [government, parliament, citizens, other] }
+    character: string
+    urgent: boolean
+    stage: string
+    law: string
+    law_date: date
+    summary: string
+    topic: string
+    cdep_idp: integer
+    # Does the bill raise or lower taxes? A guess from the summary (or set by hand), with the
+    # phrases it rests on. See src/conngraph/sources/tax_direction.py.
+    tax_direction: { type: enum, values: [raises, lowers, mixed, neutral, unknown] }
+    tax_direction_basis: string
+    tax_direction_method: { type: enum, values: [keywords, manual] }
+    # Which sectors the bill touches (energy, fuel, pensions, food, ...), guessed from the same
+    # text; tax_sectors_basis keeps the matched words. See src/conngraph/sources/tax_sector.py.
+    tax_sectors: { type: list, values: [energy, fuel, pensions, food, alcohol_tobacco, health, housing, agriculture, transport, labour, business, banking, gambling, environment, families, local_taxes, tax_administration, sport_culture, it_digital, general] }
+    tax_sectors_basis: string
+    # Percentages the text states ("19% → 5%", "VAT 9%", "50%"). See src/conngraph/sources/tax_rates.py.
+    tax_rates: list
+    tax_rates_basis: string
+  style: { shape: square, color: "#7a4fc4" }
+  since_version: 1
+
+Place:
+  description: A village, commune, town or county (Romanian localities carry their SIRUTA code)
+  properties:
+    kind: { type: enum, values: [village, commune, town, city, county, country, other] }
+    siruta: string
+    county: string
+    wikidata_id: string
+  style: { shape: circle, color: "#9c6b30" }
+  since_version: 1
+
+School:
+  description: A high school, university or academy
+  properties:
+    kind: { type: enum, values: [high_school, university, other] }
+    city: string
+    wikidata_id: string
+  style: { shape: square, color: "#c9a227" }
+  since_version: 1
+
+Body:
+  description: A parliamentary committee, friendship group or delegation, for one legislature
+  properties:
+    kind: { type: enum, values: [committee, friendship_group, delegation, other], required: true }
+    legislature: string
+    chamber: { type: enum, values: [deputies, senate, joint] }
+    cdep_url: string
+  style: { shape: hexagon, color: "#4f8fa8" }
+  since_version: 1
+
+Organization:
+  description: An association, foundation, union, professional body or other non-profit
+  properties:
+    kind: { type: enum, values: [association, foundation, union, professional, other] }
+    town: string
+  style: { shape: hexagon, color: "#5a9e8f" }
+  since_version: 1
+
