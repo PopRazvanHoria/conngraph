@@ -30,10 +30,15 @@ def lit(v):
 class FakeWikidata:
     """Answers the three kinds of query wikidata.py sends."""
 
+    asked: list = []
+
     def get(self, url, data=None, suffix=".html"):
         q = data["query"]
         if "BIND(\"P19\"" in q:
-            return Doc([
+            wanted = {part.split(":")[1] for part in q.split("VALUES ?person {")[1].split("}")[0].split()}
+            self.asked.append(wanted)
+            return Doc([r for r in [
+                {"person": uri("Q8"), "prop": lit("P19"), "value": uri("Q100"), "valueLabel": lit("Satu Mic")},
                 {"person": uri("Q1"), "prop": lit("P19"), "value": uri("Q100"), "valueLabel": lit("Satu Mic")},
                 {"person": uri("Q2"), "prop": lit("P19"), "value": uri("Q100"), "valueLabel": lit("Satu Mic")},
                 {"person": uri("Q1"), "prop": lit("P69"), "value": uri("Q300"),
@@ -43,7 +48,7 @@ class FakeWikidata:
                 {"person": uri("Q2"), "prop": lit("P26"), "value": uri("Q1"), "valueLabel": lit("Unu")},
                 {"person": uri("Q1"), "prop": lit("P40"), "value": uri("Q9"), "valueLabel": lit("Copil Mic")},
                 {"person": uri("Q1"), "prop": lit("P40"), "value": uri("Q8"), "valueLabel": lit("Fiu Mare")},
-            ])
+            ] if r["person"]["value"].rsplit("/", 1)[1] in wanted])
         if "?office" in q:
             rows = [
                 {"item": uri("Q100"), "itemLabel": lit("Satu Mic"), "class": uri("Q532"), "siruta": lit("1"),
@@ -64,8 +69,12 @@ class FakeWikidata:
 
 def test_wikidata_import(registry):
     people = [{"id": "person:Q1", "wikidata_id": "Q1"}, {"id": "person:Q2", "wikidata_id": "Q2"}]
-    data = wikidata.to_import(FakeWikidata(), people, today=date(2026, 12, 21), log=lambda m: None)
+    fake = FakeWikidata()
+    data = wikidata.to_import(fake, people, today=date(2026, 12, 21), log=lambda m: None)
     edges = {(e["type"], e.get("subtype"), e["source"], e["target"]) for e in data["edges"]}
+    # The adult relative is looked up in the same run (one level), the minor never.
+    assert ("BORN_IN", None, "person:Q8", "place:Q100") in edges
+    assert {"Q8"} in fake.asked and not any("Q9" in w for w in fake.asked)
     assert ("BORN_IN", None, "person:Q1", "place:Q100") in edges
     assert ("LOCATED_IN", None, "place:Q100", "place:Q200") in edges
     assert ("LOCATED_IN", None, "place:Q200", "place:Q400") in edges

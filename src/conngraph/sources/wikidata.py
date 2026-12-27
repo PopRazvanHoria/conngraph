@@ -304,13 +304,29 @@ def _offices(rows: list[dict], by_q: dict[str, str], nodes: dict, edges: list) -
 
 def to_import(fetcher: Fetcher, people: list[dict[str, Any]], today: date | None = None,
               log: Callable[[str], None] = lambda msg: print(msg, file=sys.stderr)) -> dict:
-    """people: [{"id": node id, "wikidata_id": "Q…" or None, "birthplace_text": str or None}]."""
+    """people: [{"id": node id, "wikidata_id": "Q…" or None, "birthplace_text": str or None}].
+
+    One level deep, the same on every run: the people given, and their adult relatives that have a
+    Wikidata item (their birthplaces, schools, offices and party, but not *their* relatives).
+    """
     today = today or date.today()
     by_q = {p["wikidata_id"]: p["id"] for p in people if p.get("wikidata_id")}
+    base_q = set(by_q)
     log(f"wikidata: {len(by_q)} people with a Wikidata id")
     rows = person_facts(fetcher, list(by_q))
     nodes: dict[str, dict] = {}
     edges: list[dict] = []
+
+    # Relatives first, so that their own facts come in the same run. Never minors.
+    family_rows = [r for r in rows if r["prop"] in FAMILY and r["value"]]
+    relatives = item_details(fetcher, {r["value"] for r in family_rows} - base_q) if family_rows else {}
+    adult_before = date(today.year - 18, today.month, min(today.day, 28)).isoformat()
+    kin = sorted(q for q in {r["value"] for r in family_rows} - base_q
+                 if not (relatives.get(q, {}).get("born") and relatives[q]["born"] > adult_before))
+    if kin:
+        rows += [r for r in person_facts(fetcher, kin) if r["prop"] in ("P19", "P69")]
+        by_q.update({q: f"person:{q}" for q in kin})
+    log(f"wikidata: {len(kin)} adult relatives looked up as well")
 
     # Places: the birthplaces, then their parents up to the county.
     born = {(r["person"], r["value"]) for r in rows if r["prop"] == "P19" and r["value"]}
@@ -393,14 +409,11 @@ def to_import(fetcher: Fetcher, people: list[dict[str, Any]], today: date | None
         edges.append(edge)
 
     # Family: only relatives with their own Wikidata item, never minors.
-    family_rows = [r for r in rows if r["prop"] in FAMILY and r["value"]]
-    relatives = item_details(fetcher, {r["value"] for r in family_rows} - set(by_q)) if family_rows else {}
-    adult_before = date(today.year - 18, today.month, min(today.day, 28)).isoformat()
     seen_pairs = set()
     skipped_minors = 0
     for r in family_rows:
         a, b = by_q[r["person"]], by_q.get(r["value"]) or f"person:{r['value']}"
-        if r["value"] not in by_q:
+        if r["value"] not in base_q:
             info = relatives.get(r["value"], {})
             if info.get("born") and info["born"] > adult_before:
                 skipped_minors += 1
@@ -425,7 +438,10 @@ def to_import(fetcher: Fetcher, people: list[dict[str, Any]], today: date | None
     party = parties(fetcher, list(by_q))
     for q, name in party.items():
         person = by_q[q]
-        node = nodes.setdefault(person, {"id": person, "type": "Person", "label": labels[person], "properties": {}})
+        if person not in nodes and person not in labels:
+            continue  # a relative left out (a minor, or no tie written)
+        node = nodes.get(person) or nodes.setdefault(
+            person, {"id": person, "type": "Person", "label": labels[person], "properties": {}})
         node["properties"]["wikidata_party"] = name
     log(f"wikidata: a party for {len(party)} people")
     log("wikidata: offices held: " + ", ".join(f"{n} {k}" for k, n in offices.most_common()))

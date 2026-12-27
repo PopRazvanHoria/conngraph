@@ -22,7 +22,8 @@ from ..store import GraphStore
 from . import charts
 
 _BAD_CHARS = re.compile(r'[\\/:*?"<>|#^\[\]]')
-_LONG_PROPERTIES = ("summary",)  # shown in the note body instead of the frontmatter
+_LONG_PROPERTIES = ("summary", "dossier_summary")  # shown in the note body instead of the frontmatter
+_WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]")
 
 
 def file_names(nodes: list[Node]) -> dict[str, str]:
@@ -316,7 +317,8 @@ def export_obsidian(
 
     only_connected: only the nodes with a tie in this export, so a vault made from some layers holds
     nothing else. no_dossiers: leave out the ties of people with a dossier of their own. around: only the
-    ties of this node, and of its neighbours of the types in ``through`` (a person's vault).
+    ties of this node, of its neighbours of the types in ``through``, and the researched ties of the people
+    one step away (a person's vault).
     """
     if photos not in PHOTO_MODES:
         raise ValueError(f"photos must be one of {PHOTO_MODES}")
@@ -335,10 +337,18 @@ def export_obsidian(
         dossiers = {n.id for n in nodes if n.properties.get("dossier")}
         chosen = [e for e in chosen if e.source not in dossiers and e.target not in dossiers]
     if around:
+        # A person's vault: their ties; all ties of neighbouring cases and elections; and, for the people
+        # one step away, their hand-researched ties (cases layer) and their ties among what is already in.
         kinds = {n.id: n.type for n in nodes}
         near = {e.target if e.source == around else e.source for e in chosen if around in (e.source, e.target)}
         hubs = {around} | {n for n in near if kinds.get(n) in set(through)}
-        chosen = [e for e in chosen if e.source in hubs or e.target in hubs]
+        first = [e for e in chosen if e.source in hubs or e.target in hubs]
+        inside = {x for e in first for x in (e.source, e.target)}
+        people = {n for n in inside if kinds.get(n) == "Person"} - {around}
+        second = [e for e in chosen if e not in first and (e.source in people or e.target in people)
+                  and (registry.edge_types[e.type].layer == "cases" or (e.source in inside and e.target in inside)
+                       or kinds.get(e.target) in ("Place", "Organization") and e.source in people)]
+        chosen = first + second
     for edge in chosen:
         outgoing[edge.source].append(edge)
         incoming[edge.target].append(edge)
@@ -353,6 +363,21 @@ def export_obsidian(
 
     if only_connected:
         nodes = [n for n in nodes if n.id in outgoing or n.id in incoming]
+    # [[Name]] links typed in summaries: point them at the page (file) of the node with that label, and
+    # leave plain text where this vault has no such page.
+    page_of: dict[str, str] = {}
+    for n in nodes:
+        page_of.setdefault(n.label, names[n.id])
+        page_of.setdefault(names[n.id], names[n.id])
+
+    def relink(text: str) -> str:
+        def one(m: re.Match) -> str:
+            target, shown = m.group(1).strip(), (m.group(2) or m.group(1)).strip()
+            page = page_of.get(target)
+            if not page:
+                return shown
+            return f"[[{page}]]" if page == shown else f"[[{page}|{shown}]]"
+        return _WIKILINK.sub(one, text)
     for node in nodes:
         front: dict[str, Any] = {"id": node.id, "type": node.type, "tags": [node.type]}
         if node.aliases:
@@ -377,8 +402,9 @@ def export_obsidian(
             body += [f"**Percentages in the text:** {', '.join(node.properties['tax_rates'])}  \n"
                      f"*Based on:* {node.properties.get('tax_rates_basis', '')}", ""]
         for key in _LONG_PROPERTIES:
-            if node.properties.get(key):
-                body += [f"> {node.properties[key]}", ""]
+            # dossier_summary: research written for someone's dossier, shown only in that person's vault.
+            if node.properties.get(key) and (key != "dossier_summary" or around):
+                body += [f"> {relink(str(node.properties[key]))}", ""]
         layers_here = lines.get(node.id, {})
         if layers_here:
             body += ["## Connections", ""]

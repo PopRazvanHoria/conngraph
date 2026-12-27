@@ -54,8 +54,13 @@ def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
     raw = Path(args.raw)
     if args.source == "wikidata":
         from .sources import wikidata
+        # The MPs only (relatives are added one level deep by the import itself), so that every run,
+        # on a new or an old database, asks for the same people.
+        mps = {e.source for e in store.iter_edges(types=["HOLDS_ROLE"])
+               if e.properties.get("role") in ("deputat", "senator") and e.properties.get("kind") != "parliament"}
         people = [{"id": n.id, "label": n.label, "wikidata_id": n.properties.get("wikidata_id"),
-                   "birthplace_text": n.properties.get("birthplace_text")} for n in store.iter_nodes(["Person"])]
+                   "birthplace_text": n.properties.get("birthplace_text")}
+                  for n in store.iter_nodes(["Person"]) if n.id in mps]
         # The query service limits query time per minute: go slower than for web pages.
         fetcher = Fetcher(raw / "wikidata", delay=max(args.delay, 5.0), refresh=args.refresh, retries=5)
         data = wikidata.to_import(fetcher, people)

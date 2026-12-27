@@ -19,22 +19,29 @@ nodes:
       birth_date: "1962-03-26"
       birth_year: 1962
       dossier: calin-georgescu
+      photo_url: "https://commons.wikimedia.org/wiki/Special:FilePath/C%C4%83lin%20Georgescu%20in%202025.jpg?width=300"
+      photo_credit: "Wikimedia Commons, File:Călin Georgescu in 2025.jpg"
       summary: >-
-        Soil scientist and environment official, born in Bucharest on 26 March 1962. Graduated in land
-        reclamation from the "Nicolae Bălcescu" Institute of Agronomy in Bucharest (1986) and holds a PhD in
-        soil science (1999). Headed the Parliament's environment office (1991), advised Environment Minister
-        Marcian Bleahu (1992) and was Secretary General of the Ministry of Environment (1997–1998). He then
-        worked in Club of Rome and sustainability organisations; Wikipedia also lists him as Romania's
-        representative on the national committee of the UN Environment Programme and as a UN Special
-        Rapporteur on hazardous waste (not checked against UN records). Newsweek România reports that his CV
-        leaves out 1999–2013, when the Romanian Association for the Club of Rome says he was its secretary
-        general. AUR proposed him for prime minister in December 2020. As an independent he won the first
-        round of the 2024 presidential election, campaigning mostly on TikTok; the Constitutional Court
-        annulled the election, citing undeclared financing (a businessman reportedly paid about $381,000 to
-        TikTok accounts that promoted him) and reports of a coordinated campaign; he said he had no budget and
-        only volunteers. His 2025 candidacy was rejected. Commentators describe his views as hostile to NATO
-        and the EU and sympathetic to the interwar Legionary movement. He is on trial in three criminal cases
-        and denies the charges. Married to Cristela Georgescu since 2006.
+        Soil scientist and environment official, born in [[București]] on 26 March 1962. Graduated in land
+        reclamation from the "Nicolae Bălcescu" Institute of Agronomy, now [[Universitatea de Științe Agricole și
+        Medicină Veterinară]] (1986), and holds a PhD in soil science (1999). Headed the [[Oficiul pentru Mediu al
+        Parlamentului]] (1991), advised Environment Minister [[Marcian Bleahu]] (1992) and was Secretary General
+        of the [[Ministerul Mediului]] (1997–1998). Led [[Asociația Tineretului Ecologist din România (TER)]]
+        (1993–1996), then worked in Club of Rome and sustainability organisations: [[Asociația Română pentru
+        Clubul de la Roma]], [[Centrul European de Cercetare al Clubului de la Roma]] and the [[Global Sustainable
+        Index Institute Foundation]]. Wikipedia also lists him as Romania's representative on the national
+        committee of the UN Environment Programme and as a UN Special Rapporteur on hazardous waste (not checked
+        against UN records). Newsweek România reports that his CV leaves out 1999–2013, when the Romanian
+        Association for the Club of Rome says he was its secretary general. [[Alianța pentru Unirea
+        Românilor|AUR]] proposed him for prime minister in December 2020. As an independent he won the first
+        round of the [[Alegeri prezidențiale 2024|2024 presidential election]], campaigning mostly on TikTok;
+        the Constitutional Court annulled the election, citing undeclared financing (a businessman reportedly
+        paid about $381,000 to TikTok accounts that promoted him) and reports of a coordinated campaign; he said
+        he had no budget and only volunteers. His candidacy for the [[Alegeri prezidențiale 2025|2025
+        re-run]] was rejected, and his ally [[George-Nicolae Simion|George Simion]] ran instead. Commentators
+        describe his views as hostile to NATO and the EU and sympathetic to the interwar Legionary movement. He
+        is on trial in three criminal cases, one of them with his former bodyguard [[Horațiu Potra]], and denies
+        the charges. Married to [[Cristela Georgescu]] since 2006.
 
   - id: person:cristela-georgescu
     type: Person
@@ -74,7 +81,21 @@ nodes:
   - id: person:Q21030783
     type: Person
     label: Horațiu Potra
-    properties: { wikidata_id: Q21030783, is_public_figure: true }
+    properties:
+      wikidata_id: Q21030783
+      is_public_figure: true
+      birth_date: "1970-06-14"
+      birth_year: 1970
+      photo_url: "https://spotmedia.ro/wp-content/uploads/2025/02/Potra.jpg"
+      photo_credit: "Spotmedia.ro (photo from its article on him)"
+      summary: >-
+        Romanian mercenary, born 14 June 1970: a former French Foreign Legion soldier who founded private
+        military firms working in Africa, and bodyguard of [[Călin Georgescu]]. After police found weapons at
+        his home in 2025 he left Romania under an arrest warrant. Indicted in September 2025 with Georgescu in
+        the [[Dosarul Georgescu–Potra (acțiuni împotriva ordinii constituționale)|case on actions against the
+        constitutional order]]; detained in Dubai on 24 September 2025 while preparing to fly to Moscow. The
+        Guardian reported that Russia-linked figures tried to block his extradition, which his lawyer denied.
+        He was returned to Romania in November 2025 and placed under preventive arrest.
 
   - id: election:ro-president-2024
     type: Election
@@ -89,7 +110,12 @@ nodes:
   - id: election:ro-president-2025
     type: Election
     label: Alegeri prezidențiale 2025
-    properties: { date: "2025-05", outcome: "re-run of the annulled 2024 election" }
+    properties:
+      date: "2025-05-04"
+      outcome: "re-run of the annulled 2024 election; won by Nicușor Dan in the runoff on 18 May 2025"
+      summary: >-
+        [[Călin Georgescu]]'s candidacy was rejected in March 2025. [[George-Nicolae Simion|George Simion]]
+        won the first round (40.96%) and lost the runoff to [[Nicușor Daniel Dan|Nicușor Dan]].
 
   - id: case:georgescu-constitutional-order
     type: Case
@@ -124,6 +150,43 @@ nodes:
       summary: >-
         Indicted by DIICOT: investors' money allegedly moved to offshore accounts in 2021–2023 (about
         €1.1 million). On 21 December 2026 the Bucharest Court of Appeal kept the defendant under house arrest.
+
+  - id: person:Q15916774
+    type: Person
+    label: Marcian Bleahu
+    properties:
+      wikidata_id: Q15916774
+      is_public_figure: true
+      birth_date: "1924-03-14"
+      birth_year: 1924
+      death_date: "2019-07-30"
+      photo_url: "https://commons.wikimedia.org/wiki/Special:FilePath/Marcian%20Bleahu.jpg?width=300"
+      photo_credit: "Wikimedia Commons, File:Marcian Bleahu.jpg"
+      dossier_summary: >-
+        Geologist and speleologist (1924–2019), born in [[Brașov]], one of the pioneers of Romanian cave science
+        and a member of the Romanian Academy. Worked at the Geological Institute from 1949 to 1999 and taught at
+        the University of Bucharest. After 1989 he co-founded the [[Mișcarea Ecologistă din România]], was a
+        senator in 1990–1992 and 1996–2000, and Minister of the Environment in the Stolojan cabinet
+        (October 1991 – November 1992) at the [[Ministerul Mediului]], where [[Călin Georgescu]] was his adviser.
+
+  - id: org:miscarea-ecologista-din-romania
+    type: Organization
+    label: Mișcarea Ecologistă din România
+    properties: { kind: other }
+
+  - id: person:Q20058774
+    type: Person
+    label: George-Nicolae Simion
+    properties:
+      dossier_summary: >-
+        Leader of [[Alianța pentru Unirea Românilor|AUR]] and a deputy since 2020. Political ally of [[Călin
+        Georgescu]]: after Georgescu was barred, he ran in the [[Alegeri prezidențiale 2025|2025 re-run]], won
+        the first round on 4 May 2025 with 40.96% and lost the runoff on 18 May to [[Nicușor Daniel Dan|Nicușor
+        Dan]]. Prosecutors opened an investigation into him for inciting violence after Georgescu was barred.
+
+  - id: person:Q11163124
+    type: Person
+    label: Nicușor Daniel Dan
 
 edges:
   - type: NOMINATED
@@ -162,11 +225,23 @@ edges:
   - type: CANDIDATE_IN
     source: person:Q20058774
     target: election:ro-president-2025
-    properties: { result: "ran after Georgescu was barred" }
-    valid_from: "2025-03"
-    confidence: reported
+    properties: { result: "1st in the first round (40.96%, 4 May 2025); lost the runoff (18 May 2025)" }
+    valid_from: "2025-05-04"
+    valid_to: "2025-05-18"
+    confidence: documented
     evidence:
-      - { url: "https://www.yahoo.com/news/romania-far-seeks-last-minute-100519678.html", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.romania-insider.com/society/romania-presidential-elections-2025-partial-results", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.pbs.org/newshour/world/pro-eu-centrist-wins-romanias-tense-presidential-runoff-over-hard-right-nationalist", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q11163124
+    target: election:ro-president-2025
+    properties: { result: "2nd in the first round (20.99%); won the runoff (18 May 2025)" }
+    valid_from: "2025-05-04"
+    valid_to: "2025-05-18"
+    confidence: documented
+    evidence:
+      - { url: "https://www.pbs.org/newshour/world/pro-eu-centrist-wins-romanias-tense-presidential-runoff-over-hard-right-nationalist", doc_type: press, retrieved_at: "2026-12-28" }
 
   - type: DEFENDANT_IN
     source: person:Q5021363
@@ -318,3 +393,43 @@ edges:
     confidence: reported
     evidence:
       - { url: "https://www.yahoo.com/news/romania-far-seeks-last-minute-100519678.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q15916774
+    properties: { how: "his adviser at the Ministry of Environment (1992)" }
+    valid_from: "1992"
+    end_reason: unknown
+    last_seen: "1992"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q15916774
+    target: inst:ministerul-mediului
+    properties: { role: "ministru al mediului" }
+    valid_from: "1991-10"
+    valid_to: "1992-11"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/Ministry_of_Environment_(Romania)", doc_type: reference, retrieved_at: "2026-12-28" }
+      - { url: "https://www.mediafax.ro/life-inedit/a-murit-marcian-bleahu-unul-dintre-cei-mai-mari-speologi-romani-18256407/amp", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q15916774
+    target: org:miscarea-ecologista-din-romania
+    properties: { role: "co-founder" }
+    valid_from: "1990"
+    end_reason: unknown
+    last_seen: "1990"
+    confidence: reported
+    evidence:
+      - { url: "https://www.mediafax.ro/life-inedit/a-murit-marcian-bleahu-unul-dintre-cei-mai-mari-speologi-romani-18256407/amp", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: BORN_IN
+    source: person:Q15916774
+    target: place:Q82174
+    confidence: documented
+    evidence:
+      - { url: "https://www.wikidata.org/wiki/Q15916774", doc_type: wikidata, retrieved_at: "2026-12-28" }
