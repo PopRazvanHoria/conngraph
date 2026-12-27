@@ -185,3 +185,38 @@ INVOLVED_IN:
   clustering: true
   since_version: 1
 
+CANDIDATE_IN:
+  description: Ran (or tried to run) in an election
+  layer: cases
+  from: [Person]
+  to: [Election]
+  directed: true
+  temporal: true
+  properties:
+    result: string           # e.g. "1st in the first round", "candidacy rejected"
+  clustering: false
+  since_version: 1
+
+DEFENDANT_IN:
+  description: Charged in a court case. An accusation, not a conviction, until the case says otherwise
+  layer: cases
+  from: [Person]
+  to: [Case]
+  directed: true
+  temporal: true
+  properties:
+    charges: list
+  clustering: false
+  since_version: 1
+
+NOMINATED:
+  description: A party put the person forward for an office (not membership)
+  layer: cases
+  from: [Party]
+  to: [Person]
+  directed: true
+  temporal: true
+  properties:
+    office: { type: string, required: true }
+  clustering: false
+  since_version: 1

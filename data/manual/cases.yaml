@@ -1,0 +1,149 @@
+# Elections and court cases, typed by hand from court and electoral decisions and the press.
+# Layer "cases": shown only in a vault exported with --layers cases (exports/cases-vault).
+#     conngraph import data/manual/cases.yaml
+# Rules:
+#   - every tie needs evidence; confidence: documented (court or electoral record), reported (press);
+#   - a defendant is accused, not guilty, until a final verdict: set the Case status, never imply more;
+#   - only people with a public role; co-defendants who are private persons are not named;
+#   - status_on / last_seen: the date the status was last confirmed in a source.
+
+nodes:
+  - id: person:Q5021363
+    type: Person
+    label: Călin Georgescu
+    properties: { wikidata_id: Q5021363, is_public_figure: true, birth_date: "1962-03-26", birth_year: 1962 }
+
+  - id: person:Q21030783
+    type: Person
+    label: Horațiu Potra
+    properties: { wikidata_id: Q21030783, is_public_figure: true }
+
+  - id: election:ro-president-2024
+    type: Election
+    label: Alegeri prezidențiale 2024
+    properties:
+      date: "2024-11-24"
+      outcome: "annulled by the Constitutional Court on 6 December 2024; the whole election was re-run in 2025"
+      summary: >-
+        The Court found undeclared campaign financing, about $381,000 paid to TikTok accounts that promoted
+        one candidate, election content not marked as such, and intelligence reports of a coordinated campaign.
+
+  - id: election:ro-president-2025
+    type: Election
+    label: Alegeri prezidențiale 2025
+    properties: { date: "2025-05", outcome: "re-run of the annulled 2024 election" }
+
+  - id: case:georgescu-constitutional-order
+    type: Case
+    label: Dosarul Georgescu–Potra (acțiuni împotriva ordinii constituționale)
+    properties:
+      court: Curtea de Apel București
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-09-28"
+      summary: >-
+        About 20 defendants. The High Court rejected the challenges to the file on 6 August 2026, which let
+        the trial on the merits start; hearings were held in September 2026.
+
+  - id: case:georgescu-legionary-propaganda
+    type: Case
+    label: Dosarul Georgescu (propagandă legionară)
+    properties:
+      court: Judecătoria Sectorului 1 București
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-02-09"
+      summary: Public hearings started after the preliminary chamber in February 2026.
+
+  - id: case:georgescu-fraud
+    type: Case
+    label: Dosarul Georgescu (grup infracțional organizat, înșelăciune)
+    properties:
+      court: Tribunalul Ilfov
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-12-21"
+      summary: >-
+        Indicted by DIICOT: investors' money allegedly moved to offshore accounts in 2021–2023 (about
+        €1.1 million). On 21 December 2026 the Bucharest Court of Appeal kept the defendant under house arrest.
+
+edges:
+  - type: NOMINATED
+    source: party:cdep-77
+    target: person:Q5021363
+    properties: { office: prim-ministru }
+    valid_from: "2020-12"
+    valid_to: "2020-12"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28",
+          note: "AUR's proposal for prime minister, December 2020 (Digi24, Știrile ProTV)" }
+
+  - type: CANDIDATE_IN
+    source: person:Q5021363
+    target: election:ro-president-2024
+    properties: { result: "1st in the first round, 24 November 2024; the election was annulled" }
+    valid_from: "2024-11-24"
+    valid_to: "2024-12-06"
+    confidence: documented
+    evidence:
+      - { url: "https://www.pbs.org/newshour/world/top-court-annuls-romanias-first-round-of-presidential-voting", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://occrp.org/en/news/romanian-court-nixes-presidential-election-orders-new-campaign-and-vote", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q5021363
+    target: election:ro-president-2025
+    properties: { result: "candidacy rejected by the Central Electoral Bureau (9 March 2025), upheld unanimously by the Constitutional Court (11 March 2025)" }
+    valid_from: "2025-03-07"
+    valid_to: "2025-03-11"
+    confidence: documented
+    evidence:
+      - { url: "https://www.romania-insider.com/society/calin-georgescu-barred-presidential-elections-ccr-romania-march-2025", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.rferl.org/amp/romania-calin-georgescu-election-ban-vance-trump-russia/33344226.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q20058774
+    target: election:ro-president-2025
+    properties: { result: "ran after Georgescu was barred" }
+    valid_from: "2025-03"
+    confidence: reported
+    evidence:
+      - { url: "https://www.yahoo.com/news/romania-far-seeks-last-minute-100519678.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-constitutional-order
+    properties: { charges: ["complicity to actions against the constitutional order", "repeatedly communicating false information"] }
+    last_seen: "2026-09-28"
+    confidence: reported
+    evidence:
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.euronews.com/2025/02/26/romanias-georgescu-taken-in-for-questioning-to-prosecutor-generals-office-amid-country-wid", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q21030783
+    target: case:georgescu-constitutional-order
+    last_seen: "2026-09-28"
+    confidence: reported
+    evidence:
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28",
+          note: "co-defendant; the source does not detail his charges" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-legionary-propaganda
+    properties: { charges: ["promoting fascist, legionary and xenophobic ideas (2020–2025)"] }
+    last_seen: "2026-02-09"
+    confidence: reported
+    evidence:
+      - { url: "https://www.romania-insider.com/society/calin-georgescu-trial-far-right-propaganda-feb-2026", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://balkaninsight.com/2026/02/09/trial-of-far-right-romanian-former-presidential-candidate-set-to-begin/bi/", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-fraud
+    properties: { charges: ["setting up an organised criminal group", "aggravated continuing fraud"] }
+    last_seen: "2026-12-21"
+    confidence: reported
+    evidence:
+      - { url: "https://pollar.news/en/event/georgescu-stays-under-house-arrest", doc_type: press, retrieved_at: "2026-12-28" }

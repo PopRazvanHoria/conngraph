@@ -35,28 +35,37 @@ conngraph stats
 - Each run writes import files to `data/imports/` and imports them into `data/graph.db`.
 - Real data stays out of git: `raw/`, `data/imports/` and `data/*.db` are ignored.
 
-Then look at it:
+Then look at it. One database, one Obsidian vault per topic (open each folder as a vault);
+`--only-connected` keeps a vault to the nodes its layers connect:
 
 ```bash
-conngraph export obsidian exports/taxation-vault                         # everything; bills show vote tallies
-conngraph export obsidian exports/taxation-vault --exclude-types VOTED   # cleaner graph: initiators and parties only
-conngraph export obsidian exports/taxation-vault --photos download       # save MP photos into the vault (offline)
-conngraph export obsidian exports/taxation-vault --no-charts             # without the SVG charts
-conngraph export gexf exports/taxation.gexf --layers legislative,political
-
-# the summary report, with [[links]] to the notes, inside the vault
+# Taxation: bills, votes, MPs, parties
+conngraph export obsidian exports/taxation-vault --layers political,legislative --only-connected
 python scripts/taxation_report.py --out "exports/taxation-vault/Who decides taxation.md"
-python scripts/leaders_report.py --out "exports/taxation-vault/Who reaches the top.md"   # ministers vs other MPs
+
+# Power: offices, careers, schools, birthplaces, family, companies, committees, groups
+conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected
+python scripts/leaders_report.py --out "exports/power-vault/Who reaches the top.md"   # ministers vs other MPs
+conngraph groups exports/power-vault
+conngraph groups exports/power-vault --lens work
+
+# Cases: elections and court cases typed by hand in data/manual/cases.yaml
+conngraph import data/manual/cases.yaml
+conngraph export obsidian exports/cases-vault --layers cases --only-connected
 ```
+
+Other options: `--exclude-types VOTED` (cleaner graph), `--photos download` (MP photos saved into the
+vault), `--no-charts`, and `conngraph export gexf exports/taxation.gexf --layers legislative,political`
+for Gephi.
 
 ### Groups: who is tied to whom outside the party
 
 ```bash
 conngraph fetch cdep --since 2021      # also reads committees, CVs and declarations of interests (~50 min the first time)
 conngraph fetch wikidata               # birthplaces, schools and family ties for the people now in the graph
-conngraph export obsidian exports/taxation-vault
-conngraph groups exports/taxation-vault                 # personal ties: family, village, schoolmates, companies, associations
-conngraph groups exports/taxation-vault --lens work     # committees, delegations, bills signed together
+conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected
+conngraph groups exports/power-vault                 # personal ties: family, village, schoolmates, companies, associations
+conngraph groups exports/power-vault --lens work     # committees, delegations, bills signed together
 ```
 
 `Groups (personal ties).md` in the vault lists the groups with their party mix and what binds them,

@@ -130,3 +130,22 @@ Organization:
   style: { shape: hexagon, color: "#5a9e8f" }
   since_version: 1
 
+Election:
+  description: An election (one round or a whole contest), with its outcome
+  properties:
+    date: date
+    outcome: string          # e.g. "annulled by the Constitutional Court"
+    summary: string
+  style: { shape: diamond, color: "#b5473a" }
+  since_version: 1
+
+Case:
+  description: A court case. Being a defendant is an accusation, not a conviction, until a final verdict
+  properties:
+    court: string
+    case_kind: { type: enum, values: [criminal, civil, electoral] }
+    status: { type: enum, values: [investigation, indicted, on_trial, convicted, acquitted, closed] }
+    status_on: date          # when the status was last checked
+    summary: string
+  style: { shape: diamond, color: "#8a3b30" }
+  since_version: 1

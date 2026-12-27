@@ -28,3 +28,6 @@ layers:
   civic:
     description: Associations, foundations, unions and professional bodies
     color: "#5a9e8f"
+  cases:
+    description: Elections and court cases, from court and electoral decisions and the press (data/manual/cases.yaml)
+    color: "#b5473a"

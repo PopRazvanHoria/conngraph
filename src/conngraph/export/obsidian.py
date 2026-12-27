@@ -30,7 +30,7 @@ def file_names(nodes: list[Node]) -> dict[str, str]:
     names: dict[str, str] = {}
     used: set[str] = set()
     for node in nodes:
-        base = _BAD_CHARS.sub("-", node.label).strip(" .")[:120] or node.id
+        base = _BAD_CHARS.sub("-", node.label).strip(" .")[:120].rstrip(" .") or node.id
         name = base
         if name.lower() in used:
             name = f"{base} ({_BAD_CHARS.sub('-', node.id)})"
@@ -307,7 +307,10 @@ def export_obsidian(
     photos: str = "remote",
     photo_cache: str | Path | None = None,
     with_charts: bool = True,
+    only_connected: bool = False,
 ) -> int:
+    """Write one note per node. only_connected: only the nodes with a tie in this export, so a vault
+    made from some layers holds nothing else."""
     if photos not in PHOTO_MODES:
         raise ValueError(f"photos must be one of {PHOTO_MODES}")
     out_dir = Path(out_dir)
@@ -332,6 +335,8 @@ def export_obsidian(
         else:
             lines[edge.target][et.layer].append(_line(edge, backward, names[edge.source], link))
 
+    if only_connected:
+        nodes = [n for n in nodes if n.id in outgoing or n.id in incoming]
     for node in nodes:
         front: dict[str, Any] = {"id": node.id, "type": node.type, "tags": [node.type]}
         if node.aliases:

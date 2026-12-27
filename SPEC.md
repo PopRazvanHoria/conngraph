@@ -182,6 +182,12 @@ join unrelated people. Seats in Parliament before 2004, which OpenSanctions lack
 query, and `wikidata_party` keeps each person's most recent party (P102). `scripts/leaders_report.py`
 compares the MPs who reached a top office with the others (`analysis/leaders.py`).
 
+**Cases layer.** Elections and court cases are typed by hand in `data/manual/cases.yaml`, from court and
+electoral decisions and the press: node types Election and Case, edges CANDIDATE_IN, DEFENDANT_IN (a charge,
+never a conviction until the Case status says so) and NOMINATED (a party proposing someone for an office,
+not membership). Co-defendants who are private persons are not named. The layer is kept out of the other
+vaults: each vault is exported with its own `--layers` and `--only-connected`.
+
 **Which percentages?** `tax_rates` lists the percentages a bill's text states (`sources/tax_rates.py`),
 with the quoted words in `tax_rates_basis`. "19% → 5%" only when the text gives both numbers; a single
 number may be a rate, a deduction or a ceiling.

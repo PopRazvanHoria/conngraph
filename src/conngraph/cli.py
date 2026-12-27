@@ -123,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     p_export.add_argument("--types", help="only these edge types, comma-separated")
     p_export.add_argument("--exclude-types", help="leave out these edge types, e.g. VOTED")
     p_export.add_argument("--no-charts", action="store_true", help="obsidian: no SVG charts in the notes")
+    p_export.add_argument("--only-connected", action="store_true",
+                          help="obsidian: notes only for nodes with a tie in this export (one vault per topic)")
     p_export.add_argument("--photos", choices=["remote", "download", "none"], default="remote",
                           help="obsidian: show photos from the source site (default), save them into "
                                "the vault for offline use (cached in raw/photos), or leave them out")
@@ -181,7 +183,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"wrote {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges to {args.out}")
                 else:
                     count = export_obsidian(store, args.out, photos=args.photos,
-                                            with_charts=not args.no_charts, **filters)
+                                            with_charts=not args.no_charts,
+                                            only_connected=args.only_connected, **filters)
                     print(f"wrote {count} notes to {Path(args.out)}")
     except ValidationError as exc:
         _print_errors(exc.errors)
