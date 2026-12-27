@@ -49,9 +49,9 @@ python scripts/leaders_report.py --out "exports/power-vault/Who reaches the top.
 conngraph groups exports/power-vault
 conngraph groups exports/power-vault --lens work
 
-# Cases: elections and court cases typed by hand in data/manual/cases.yaml
+# Călin Georgescu: his elections and court cases, typed by hand in data/manual/cases.yaml
 conngraph import data/manual/cases.yaml
-conngraph export obsidian exports/cases-vault --layers cases --only-connected
+conngraph export obsidian exports/calin-georgescu-vault --layers cases --only-connected
 ```
 
 Other options: `--exclude-types VOTED` (cleaner graph), `--photos download` (MP photos saved into the

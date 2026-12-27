@@ -1,5 +1,5 @@
 # Elections and court cases, typed by hand from court and electoral decisions and the press.
-# Layer "cases": shown only in a vault exported with --layers cases (exports/cases-vault).
+# Layer "cases": shown only in a vault exported with --layers cases (exports/calin-georgescu-vault).
 #     conngraph import data/manual/cases.yaml
 # Rules:
 #   - every tie needs evidence; confidence: documented (court or electoral record), reported (press);
