@@ -40,18 +40,20 @@ Then look at it. One database, one Obsidian vault per topic (open each folder as
 
 ```bash
 # Taxation: bills, votes, MPs, parties
-conngraph export obsidian exports/taxation-vault --layers political,legislative --only-connected
+conngraph export obsidian exports/taxation-vault --layers political,legislative --only-connected --no-dossiers
 python scripts/taxation_report.py --out "exports/taxation-vault/Who decides taxation.md"
 
 # Power: offices, careers, schools, birthplaces, family, companies, committees, groups
-conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected
+conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected --no-dossiers
 python scripts/leaders_report.py --out "exports/power-vault/Who reaches the top.md"   # ministers vs other MPs
 conngraph groups exports/power-vault
 conngraph groups exports/power-vault --lens work
 
-# Călin Georgescu: his elections and court cases, typed by hand in data/manual/cases.yaml
+# Călin Georgescu: a dossier typed by hand in data/manual/cases.yaml (career, education, family,
+# organisations, elections, court cases, the people around him). People with a `dossier` get a vault
+# built around them and are left out of the others (--no-dossiers).
 conngraph import data/manual/cases.yaml
-conngraph export obsidian exports/calin-georgescu-vault --layers cases --only-connected
+conngraph export obsidian exports/calin-georgescu-vault --around person:Q5021363 --only-connected
 ```
 
 Other options: `--exclude-types VOTED` (cleaner graph), `--photos download` (MP photos saved into the
@@ -63,7 +65,7 @@ for Gephi.
 ```bash
 conngraph fetch cdep --since 2021      # also reads committees, CVs and declarations of interests (~50 min the first time)
 conngraph fetch wikidata               # birthplaces, schools and family ties for the people now in the graph
-conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected
+conngraph export obsidian exports/power-vault --layers political,background,parliament,civic,business,family --only-connected --no-dossiers
 conngraph groups exports/power-vault                 # personal ties: family, village, schoolmates, companies, associations
 conngraph groups exports/power-vault --lens work     # committees, delegations, bills signed together
 ```

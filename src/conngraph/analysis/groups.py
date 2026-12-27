@@ -94,7 +94,8 @@ def build_ties(store: GraphStore, lens: str = "personal", at: str | None = None)
     """Person-to-person ties from shared things, for one lens."""
     kinds = {k for k, (_, l) in TIES.items() if l in LENSES[lens]}
     nodes = {n.id: n for n in store.iter_nodes()}
-    people = {k for k, n in nodes.items() if n.type == "Person"}
+    # Dossier subjects have a vault of their own and stay out of the groups.
+    people = {k for k, n in nodes.items() if n.type == "Person" and not n.properties.get("dossier")}
     born = {k: _year(nodes[k].properties.get("birth_date")) or nodes[k].properties.get("birth_year") for k in people}
     shared: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)  # (kind, thing) -> person -> info
     parent_of: dict[str, list[str]] = defaultdict(list)

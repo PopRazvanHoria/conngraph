@@ -308,9 +308,16 @@ def export_obsidian(
     photo_cache: str | Path | None = None,
     with_charts: bool = True,
     only_connected: bool = False,
+    no_dossiers: bool = False,
+    around: str | None = None,
+    through: Iterable[str] = ("Case", "Election"),
 ) -> int:
-    """Write one note per node. only_connected: only the nodes with a tie in this export, so a vault
-    made from some layers holds nothing else."""
+    """Write one note per node.
+
+    only_connected: only the nodes with a tie in this export, so a vault made from some layers holds
+    nothing else. no_dossiers: leave out the ties of people with a dossier of their own. around: only the
+    ties of this node, and of its neighbours of the types in ``through`` (a person's vault).
+    """
     if photos not in PHOTO_MODES:
         raise ValueError(f"photos must be one of {PHOTO_MODES}")
     out_dir = Path(out_dir)
@@ -323,7 +330,16 @@ def export_obsidian(
     summarized: dict[str, dict[str, list[Edge]]] = defaultdict(lambda: defaultdict(list))
     outgoing: dict[str, list[Edge]] = defaultdict(list)
     incoming: dict[str, list[Edge]] = defaultdict(list)
-    for edge in store.iter_edges(types=types, layers=layers, at=at, window=window, exclude_types=exclude_types):
+    chosen = list(store.iter_edges(types=types, layers=layers, at=at, window=window, exclude_types=exclude_types))
+    if no_dossiers:
+        dossiers = {n.id for n in nodes if n.properties.get("dossier")}
+        chosen = [e for e in chosen if e.source not in dossiers and e.target not in dossiers]
+    if around:
+        kinds = {n.id: n.type for n in nodes}
+        near = {e.target if e.source == around else e.source for e in chosen if around in (e.source, e.target)}
+        hubs = {around} | {n for n in near if kinds.get(n) in set(through)}
+        chosen = [e for e in chosen if e.source in hubs or e.target in hubs]
+    for edge in chosen:
         outgoing[edge.source].append(edge)
         incoming[edge.target].append(edge)
         et = registry.edge_types[edge.type]

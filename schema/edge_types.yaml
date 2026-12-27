@@ -220,3 +220,15 @@ NOMINATED:
     office: { type: string, required: true }
   clustering: false
   since_version: 1
+
+ASSOCIATED_WITH:
+  description: A reported working or political tie between two people (bodyguard, campaign backer, ally)
+  layer: cases
+  from: [Person]
+  to: [Person]
+  directed: false
+  temporal: true
+  properties:
+    how: { type: string, required: true }
+  clustering: false
+  since_version: 1

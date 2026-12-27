@@ -1,17 +1,75 @@
 # Elections and court cases, typed by hand from court and electoral decisions and the press.
-# Layer "cases": shown only in a vault exported with --layers cases (exports/calin-georgescu-vault).
+# A person with `dossier` set gets a vault built around them and is left out of the other vaults:
 #     conngraph import data/manual/cases.yaml
+#     conngraph export obsidian exports/calin-georgescu-vault --around person:Q5021363 --only-connected
 # Rules:
 #   - every tie needs evidence; confidence: documented (court or electoral record), reported (press);
 #   - a defendant is accused, not guilty, until a final verdict: set the Case status, never imply more;
-#   - only people with a public role; co-defendants who are private persons are not named;
+#   - only people with a public role are named, plus relatives named by credible press (never minors);
+#     co-defendants and other private persons are not named;
 #   - status_on / last_seen: the date the status was last confirmed in a source.
 
 nodes:
   - id: person:Q5021363
     type: Person
     label: Călin Georgescu
-    properties: { wikidata_id: Q5021363, is_public_figure: true, birth_date: "1962-03-26", birth_year: 1962 }
+    properties:
+      wikidata_id: Q5021363
+      is_public_figure: true
+      birth_date: "1962-03-26"
+      birth_year: 1962
+      dossier: calin-georgescu
+      summary: >-
+        Soil scientist and environment official, born in Bucharest on 26 March 1962. Graduated in land
+        reclamation from the "Nicolae Bălcescu" Institute of Agronomy in Bucharest (1986) and holds a PhD in
+        soil science (1999). Headed the Parliament's environment office (1991), advised Environment Minister
+        Marcian Bleahu (1992) and was Secretary General of the Ministry of Environment (1997–1998). He then
+        worked in Club of Rome and sustainability organisations; Wikipedia also lists him as Romania's
+        representative on the national committee of the UN Environment Programme and as a UN Special
+        Rapporteur on hazardous waste (not checked against UN records). Newsweek România reports that his CV
+        leaves out 1999–2013, when the Romanian Association for the Club of Rome says he was its secretary
+        general. AUR proposed him for prime minister in December 2020. As an independent he won the first
+        round of the 2024 presidential election, campaigning mostly on TikTok; the Constitutional Court
+        annulled the election, citing undeclared financing (a businessman reportedly paid about $381,000 to
+        TikTok accounts that promoted him) and reports of a coordinated campaign; he said he had no budget and
+        only volunteers. His 2025 candidacy was rejected. Commentators describe his views as hostile to NATO
+        and the EU and sympathetic to the interwar Legionary movement. He is on trial in three criminal cases
+        and denies the charges. Married to Cristela Georgescu since 2006.
+
+  - id: person:cristela-georgescu
+    type: Person
+    label: Cristela Georgescu
+    properties: { is_public_figure: false }
+
+  - id: inst:parlament-oficiul-pentru-mediu
+    type: Institution
+    label: Oficiul pentru Mediu al Parlamentului
+    properties: { level: national }
+
+  - id: inst:ministerul-mediului
+    type: Institution
+    label: Ministerul Mediului
+    properties: { level: national }
+
+  - id: org:asociatia-tineretului-ecologist-din-romania
+    type: Organization
+    label: Asociația Tineretului Ecologist din România (TER)
+    properties: { kind: association }
+
+  - id: org:asociatia-romana-pentru-clubul-de-la-roma
+    type: Organization
+    label: Asociația Română pentru Clubul de la Roma
+    properties: { kind: association }
+
+  - id: org:centrul-european-de-cercetare-al-clubului-de-la-roma
+    type: Organization
+    label: Centrul European de Cercetare al Clubului de la Roma
+    properties: { kind: other }
+
+  - id: org:global-sustainable-index-institute
+    type: Organization
+    label: Global Sustainable Index Institute Foundation
+    properties: { kind: foundation, town: Geneva }
 
   - id: person:Q21030783
     type: Person
@@ -147,3 +205,116 @@ edges:
     confidence: reported
     evidence:
       - { url: "https://pollar.news/en/event/georgescu-stays-under-house-arrest", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: BORN_IN
+    source: person:Q5021363
+    target: place:Q19660
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: STUDIED_AT
+    source: person:Q5021363
+    target: school:universitatea-de-stiinte-agricole-si-medicina-veterinara
+    valid_to: "1986"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28", note: "land reclamation, Institutul Agronomic Nicolae Bălcescu, which became this university" }
+
+  - type: FAMILY
+    subtype: spouse
+    source: person:Q5021363
+    target: person:cristela-georgescu
+    valid_from: "2006"
+    confidence: reported
+    evidence:
+      - { url: "https://tvrinfo.ro/?p=381972", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:parlament-oficiul-pentru-mediu
+    properties: { role: "șef al Oficiului pentru Mediu" }
+    valid_from: "1991"
+    end_reason: unknown
+    last_seen: "1991"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:ministerul-mediului
+    properties: { role: "consilier al ministrului Marcian Bleahu" }
+    valid_from: "1992"
+    end_reason: unknown
+    last_seen: "1992"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:ministerul-mediului
+    properties: { role: "secretar general" }
+    valid_from: "1997"
+    valid_to: "1998"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:asociatia-tineretului-ecologist-din-romania
+    properties: { role: "conducător" }
+    valid_from: "1993"
+    valid_to: "1996"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:asociatia-romana-pentru-clubul-de-la-roma
+    properties: { role: "secretar general" }
+    valid_from: "1999"
+    valid_to: "2013"
+    confidence: reported
+    evidence:
+      - { url: "https://newsweek.ro/investigatii/exclusiv-georgescu-minte-in-cv-de-ce-nu-admite-ca-a-fost-conectat-23-ani-in-clubul-de-la-roma", doc_type: press, retrieved_at: "2026-12-28", note: "left out of his CV, per the association; he left it in 2021" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:centrul-european-de-cercetare-al-clubului-de-la-roma
+    properties: { role: "președinte" }
+    valid_from: "2013"
+    valid_to: "2015"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:global-sustainable-index-institute
+    properties: { role: "director executiv" }
+    valid_from: "2015"
+    valid_to: "2016"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q21030783
+    properties: { how: "his bodyguard" }
+    confidence: reported
+    evidence:
+      - { url: "https://www.yahoo.com/news/romanian-far-faces-rush-election-112923501.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q20058774
+    properties: { how: "political ally: the AUR leader ran in the 2025 re-run after Georgescu was barred" }
+    valid_from: "2025-03"
+    confidence: reported
+    evidence:
+      - { url: "https://www.yahoo.com/news/romania-far-seeks-last-minute-100519678.html", doc_type: press, retrieved_at: "2026-12-28" }
