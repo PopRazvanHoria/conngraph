@@ -18,3 +18,5 @@ data/manual/family.yaml
 
 # Local keys (Reddit API etc.), never committed
 data/local/
+data/*.db-shm
+data/*.db-wal
