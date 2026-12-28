@@ -26,13 +26,66 @@ _LONG_PROPERTIES = ("summary", "dossier_summary")  # shown in the note body inst
 _WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]")
 
 
-def file_names(nodes: list[Node]) -> dict[str, str]:
-    """A unique, filesystem-safe note name per node (Obsidian links resolve by name)."""
+def _base_name(label: str, node_id: str) -> str:
+    """The label made safe for a file name. A long label keeps its ending "(…)", such as a
+    committee's term "(2024–2028)", so names cut at the same length stay apart."""
+    name = _BAD_CHARS.sub("-", label).strip(" .")
+    if len(name) > 120:
+        tail = re.search(r"\s*\([^()]{1,30}\)$", name)
+        keep = tail.group(0) if tail else ""
+        name = name[:120 - len(keep)].rstrip(" .,-") + ("…" if keep else "") + keep
+    return name.rstrip(" .") or node_id
+
+
+def file_names(nodes: list[Node], store: GraphStore | None = None) -> dict[str, str]:
+    """A unique, filesystem-safe note name per node (Obsidian links resolve by name).
+
+    Two nodes with the same label get a word a reader understands, never an id where avoidable:
+    "Brașov (city)" and "Brașov (county)", a village by its county ("Valea Mare (Argeș)"), a person by
+    birth year ("Ion Popescu (born 1970)"), a committee by its legislature. Pass the store so places
+    can be named by their county (from LOCATED_IN).
+    """
+    county: dict[str, str] = {}
+    if store is not None:
+        labels = {n.id: n.label for n in nodes}
+        kinds = {n.id: n.properties.get("kind") for n in nodes}
+        for edge in store.iter_edges(types=["LOCATED_IN"]):
+            if kinds.get(edge.target) == "county" and edge.target in labels:
+                county.setdefault(edge.source, labels[edge.target])
+
+    def qualifiers(node: Node) -> list[str]:
+        props = node.properties
+        found = []
+        kind = props.get("kind")
+        if isinstance(kind, str) and kind:
+            found.append(kind.replace("_", " "))
+        if node.id in county:
+            found.append(county[node.id])
+        if (born := str(props.get("birth_date") or "")[:4]).isdigit():
+            found.append(f"born {born}")
+        if props.get("legislature"):
+            found.append(str(props["legislature"]))
+        found.append(node.type.lower())
+        return found
+
+    bases = {node.id: _base_name(node.label, node.id) for node in nodes}
+    by_base: dict[str, list[Node]] = defaultdict(list)
+    for node in nodes:
+        by_base[bases[node.id].lower()].append(node)
     names: dict[str, str] = {}
     used: set[str] = set()
     for node in nodes:
-        base = _BAD_CHARS.sub("-", node.label).strip(" .")[:120].rstrip(" .") or node.id
+        base = bases[node.id]
+        group = by_base[base.lower()]
         name = base
+        if len(group) > 1:
+            # The first qualifier that tells this group apart; else the id.
+            name = f"{base} ({_BAD_CHARS.sub('-', node.id)})"
+            others = {word for n in group if n is not node for word in qualifiers(n)}
+            for word in qualifiers(node):
+                if word not in others:
+                    name = f"{base} ({_BAD_CHARS.sub('-', word)})"
+                    break
         if name.lower() in used:
             name = f"{base} ({_BAD_CHARS.sub('-', node.id)})"
         used.add(name.lower())
@@ -325,7 +378,7 @@ def export_obsidian(
     out_dir = Path(out_dir)
     registry = store.registry
     nodes = list(store.iter_nodes())
-    names = file_names(nodes)
+    names = file_names(nodes, store)
     link = make_linker(store, link_index(nodes, names))
 
     lines: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
@@ -365,8 +418,10 @@ def export_obsidian(
         nodes = [n for n in nodes if n.id in outgoing or n.id in incoming]
     # [[Name]] links typed in summaries: point them at the page (file) of the node with that label, and
     # leave plain text where this vault has no such page.
+    # When two pages share a label (Brașov the city and Brașov the county), a bare [[Brașov]] means the
+    # town: counties are written "județul Brașov" in text.
     page_of: dict[str, str] = {}
-    for n in nodes:
+    for n in sorted(nodes, key=lambda n: n.properties.get("kind") == "county"):
         page_of.setdefault(n.label, names[n.id])
         page_of.setdefault(names[n.id], names[n.id])
 

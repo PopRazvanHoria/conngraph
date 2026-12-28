@@ -22,7 +22,7 @@ def write_groups(store: GraphStore, vault: str | Path, lens: str = "personal", a
     vault = Path(vault)
     groups, ties, parties = analyse(store, lens, at, seeds=seeds, min_size=min_size)
     nodes = list(store.iter_nodes())
-    names = file_names(nodes)
+    names = file_names(nodes, store)
     labels = {n.id: n.label for n in nodes}
     party_ids = {}
     for n in nodes:

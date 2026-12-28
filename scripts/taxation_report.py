@@ -64,7 +64,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
 
     with GraphStore(args.db, Registry.load(args.schema)) as store:
         all_nodes = list(store.iter_nodes())
-        names = file_names(all_nodes)
+        names = file_names(all_nodes, store)
         link_value = make_linker(store, link_index(all_nodes, names))
         nodes_by_id = {}
 

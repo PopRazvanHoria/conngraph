@@ -15,3 +15,6 @@ raw/
 # Logs
 *.log
 data/manual/family.yaml
+
+# Local keys (Reddit API etc.), never committed
+data/local/

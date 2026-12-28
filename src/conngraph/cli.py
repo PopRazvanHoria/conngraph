@@ -98,6 +98,71 @@ def _fetch(args: argparse.Namespace, store: GraphStore) -> None:
             print(f"imported {nodes} nodes, {edges} edges from {path.name}")
 
 
+def _years(spec: str) -> list[int]:
+    years: list[int] = []
+    for part in spec.split(","):
+        if "-" in part:
+            a, b = part.split("-")
+            years += list(range(int(a), int(b) + 1))
+        elif part.strip():
+            years.append(int(part))
+    return sorted(set(years))
+
+
+def _news(args: argparse.Namespace, store: GraphStore) -> None:
+    from datetime import date, timedelta
+
+    from .news.index import NewsIndex
+    with NewsIndex(args.index) as index:
+        if args.action == "crawl":
+            from .news.crawl import crawl_sites, load_sites
+            sites, _ = load_sites(args.sites_file)
+            if args.sites:
+                wanted = set(args.sites.split(","))
+                sites = [s for s in sites if s.domain in wanted]
+            crawl_sites(sites, index, args.raw, args.delay, args.max, args.workers, max_sitemaps=args.sitemaps)
+        elif args.action == "steno":
+            from .news.steno import crawl_stenograms, profile_index
+            print(crawl_stenograms(index, profile_index(store), _years(args.years), args.raw))
+        elif args.action == "senate":
+            from .news.senate import crawl_senate, senators_by_name
+            print(crawl_senate(index, senators_by_name(store), _years(args.years), args.raw))
+        elif args.action == "video":
+            from .news.video import crawl_videos
+            print(crawl_videos(index, _years(args.years), args.raw, max_videos=args.videos, keep=args.keep_video))
+        elif args.action == "gdelt":
+            from .news.crawl import fetch_pages, load_sites
+            from .news.gdelt import crawl_gdelt
+            if not args.query:
+                raise SystemExit("gdelt: say what to look for, e.g. conngraph news gdelt '\"Călin Georgescu\"'")
+            end = date.fromisoformat(args.end) if args.end else date.today()
+            start = date.fromisoformat(args.start) if args.start else end - timedelta(days=365)
+            crawl_gdelt(index, [" ".join(args.query)], start, end, args.raw)
+            if args.read:
+                sites, _ = load_sites(args.sites_file)
+                with index.lock:
+                    urls = [r[0] for r in index.db.execute(
+                        "SELECT url FROM documents WHERE crawler = 'gdelt' AND text = ''")]
+                fetch_pages(urls, {s.domain: s for s in sites}, index, "gdelt", args.raw, args.delay)
+        elif args.action == "reddit":
+            from .news.reddit import crawl_reddit
+            crawl_reddit(index, [" ".join(args.query)] if args.query else ["guvern", "parlament", "taxe"])
+        elif args.action == "mentions":
+            from .news.mentions import Matcher, link_mentions, people_from_graph
+            matcher = Matcher(people_from_graph(store))
+            link_mentions(index, matcher)
+        elif args.action == "search":
+            rows = index.search(" ".join(args.query), args.limit, args.source)
+            for row in rows:
+                print(f"{(row['published'] or '')[:10]}  {row['source']}  [{row['kind']}, tier {row['tier']}]")
+                print(f"  {row['title']}")
+                print(f"  {row['snippet']}")
+                print(f"  {row['url']}")
+            print(f"{len(rows)} result(s)")
+        elif args.action == "stats":
+            print(json.dumps(index.stats(), indent=2, ensure_ascii=False))
+
+
 def _print_errors(errors: list[str]) -> None:
     print(f"{len(errors)} problem(s):", file=sys.stderr)
     for error in errors:
@@ -165,6 +230,30 @@ def main(argv: list[str] | None = None) -> int:
                          help="cdep: hand corrections of the raise/lower guess (default data/manual/tax_direction.yaml)")
     p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
+    p_news = sub.add_parser("news", help="crawl press, Parliament debates, GDELT and Reddit into a local search index")
+    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "search", "stats"],
+                        help="crawl: the sites in data/news_sites.yaml; steno: Chamber of Deputies debates; "
+                             "gdelt: news links from GDELT; reddit: posts (needs data/local/reddit.json); "
+                             "mentions: find the graph's people in the documents; search: query the index")
+    p_news.add_argument("query", nargs="*", help="search: words or \"a phrase\"; gdelt/reddit: what to look for")
+    p_news.add_argument("--index", default="data/news.db", help="the search index (default data/news.db)")
+    p_news.add_argument("--sites-file", default="data/news_sites.yaml")
+    p_news.add_argument("--sites", help="crawl: only these domains, comma-separated")
+    p_news.add_argument("--max", type=int, default=200, help="crawl: newest articles per site per run (default 200)")
+    p_news.add_argument("--workers", type=int, default=10, help="crawl: sites at once (default 10)")
+    p_news.add_argument("--delay", type=float, default=1.5, help="seconds between requests to one site (default 1.5)")
+    p_news.add_argument("--years", default=str(__import__("datetime").date.today().year),
+                        help="steno/senate: years, e.g. 2025,2026 or 2021-2026")
+    p_news.add_argument("--from", dest="start", help="gdelt: first day (default a year ago)")
+    p_news.add_argument("--to", dest="end", help="gdelt: last day (default today)")
+    p_news.add_argument("--read", action="store_true", help="gdelt: also read the text of the linked articles")
+    p_news.add_argument("--limit", type=int, default=20, help="search: results (default 20)")
+    p_news.add_argument("--source", help="search: only this source, e.g. hotnews.ro or cdep-steno")
+    p_news.add_argument("--videos", type=int, default=2, help="video: sittings to transcribe this run (default 2)")
+    p_news.add_argument("--keep-video", action="store_true", help="video: keep the downloaded files")
+    p_news.add_argument("--sitemaps", type=int, default=8, help="crawl: sitemaps to read per site (more = further back)")
+    p_news.add_argument("--raw", default="raw")
+
     args = parser.parse_args(argv)
     try:
         registry = Registry.load(args.schema)
@@ -179,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"imported {nodes} nodes, {edges} edges into {args.db}")
             elif args.command == "fetch":
                 _fetch(args, store)
+            elif args.command == "news":
+                _news(args, store)
             elif args.command == "groups":
                 from .export.groups_notes import write_groups
                 count, path = write_groups(store, args.vault, lens=args.lens, at=args.at, seeds=args.seeds,

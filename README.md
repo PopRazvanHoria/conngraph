@@ -101,6 +101,29 @@ conngraph export obsidian exports/taxation-vault --layers business,family
   inside it). Nodes are colored by type. Each note lists its connections by layer, with dates and
   source links; a bill note shows a table per vote (party group × for/against/abstain).
 
+## Search the press and Parliament (local search engine)
+
+Crawlers fill one local index, `data/news.db` (never committed), searchable with no limits:
+
+```bash
+conngraph news crawl                       # the outlets in data/news_sites.yaml (sitemaps + RSS), newest first
+conngraph news crawl --sites hotnews.ro --max 2000
+conngraph news steno --years 2021-2026     # Chamber of Deputies debates, one document per speech
+conngraph news senate --years 2021-2026    # Senate debates (PDF stenograms)
+conngraph news gdelt '"Călin Georgescu"' --from 2024-01-01 --read   # GDELT links, then their text
+conngraph news reddit guvern taxe          # needs data/local/reddit.json: {"client_id": "…", "client_secret": "…"}
+conngraph news mentions                    # which of the graph's people each document names
+conngraph news search "Potra Dubai"        # words, "a phrase", OR; diacritics ignored
+conngraph news stats
+python scripts/news_report.py --out exports/crawlers-report.html
+```
+
+Every crawler obeys robots.txt and its Crawl-delay, skips sites that reserve text-and-data-mining
+rights (tdmrep.json, `tdm-reservation` or `noai` meta tags), sends one request at a time per site, and
+waits on HTTP 429. Speeches are tied to people by their cdep.ro profile link (Chamber) or exact unique
+name (Senate). Reddit authors are never stored. Sites have a kind and tier (`data/news_sites.yaml`): a
+tabloid is never a source on its own, satire never.
+
 ## Adding a new kind of relationship
 
 Add one entry to [schema/edge_types.yaml](schema/edge_types.yaml). No code changes are needed:
@@ -139,3 +162,15 @@ See SPEC.md, section 3.2.
 Only public figures in their public role, plus documented ties around them. Every edge has evidence.
 Facts (`documented`) are kept apart from press reports (`reported`) and inferences (`inferred`).
 A pattern in the graph is a lead to check, not an accusation.
+
+## License
+
+- **Code:** MIT (see `LICENSE`).
+- **Data we write** (`schema/`, `data/manual/`, `data/news_sites.yaml`): CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Reuse it with credit to conngraph.
+- **Other people's content is not ours to license.** Articles, videos and photos keep their owners'
+  copyright. The crawler stores their text only locally (`raw/`, never committed), for search and
+  text-and-data mining (EU Directive 2019/790 art. 3-4, Romanian Law 8/1996 as amended by Law 69/2022),
+  and skips any site that reserves those rights. What gets published are facts, links to the
+  original and short quotes with credit. Photos are linked from their sites, except Wikimedia
+  Commons files, which carry their own free license.

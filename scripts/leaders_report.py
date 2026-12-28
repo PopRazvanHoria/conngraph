@@ -25,7 +25,7 @@ def report(args: argparse.Namespace, out: io.StringIO) -> int:
         out.write(" ".join(str(p) for p in parts) + "\n")
 
     with GraphStore(args.db, Registry.load(args.schema)) as store:
-        names = file_names(list(store.iter_nodes(["Person"])))
+        names = file_names(list(store.iter_nodes()), store)
         everyone = careers(store)
 
     def link(c) -> str:
