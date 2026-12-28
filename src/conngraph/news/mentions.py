@@ -42,6 +42,11 @@ def name_forms(label: str) -> set[tuple[str, ...]]:
         rest = _WORD.findall(fold(" ".join(parts[1:])))
         for first in parts[0].split("-"):
             forms.add(tuple(_WORD.findall(fold(first)) + rest))
+    if len(parts) >= 2 and "-" in parts[-1]:
+        # "Laura-Cătălina Vicol-Ciorbă" is "Laura Vicol" in the press: each given name with each surname.
+        for first in parts[0].split("-"):
+            for last in parts[-1].split("-"):
+                forms.add(tuple(_WORD.findall(fold(first)) + _WORD.findall(fold(last))))
     if len(parts) == 2 and "-" not in label:
         forms.add(tuple(reversed(words)))  # Hungarian order: "Kelemen Hunor"
     if len(parts) == 3 and "-" not in label:

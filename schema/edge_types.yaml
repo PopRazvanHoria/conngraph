@@ -209,6 +209,18 @@ DEFENDANT_IN:
   clustering: false
   since_version: 1
 
+COUNSEL_IN:
+  description: A lawyer defending or representing someone in a court case. Says nothing about the case's merits
+  layer: cases
+  from: [Person]
+  to: [Case]
+  directed: true
+  temporal: true
+  properties:
+    client: string           # the client's role ("a co-defendant"); private clients are never named
+  clustering: false
+  since_version: 1
+
 NOMINATED:
   description: A party put the person forward for an office (not membership)
   layer: cases

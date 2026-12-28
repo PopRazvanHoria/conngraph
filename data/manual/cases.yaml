@@ -127,7 +127,9 @@ nodes:
       status_on: "2026-09-28"
       summary: >-
         About 20 defendants. The High Court rejected the challenges to the file on 6 August 2026, which let
-        the trial on the merits start; hearings were held in September 2026.
+        the trial on the merits start; hearings were held in September 2026 and witnesses were being heard in
+        December 2026. Former PSD deputy [[Laura-Cătălina Vicol-Ciorbă|Laura Vicol]] defends one of the
+        co-defendants.
 
   - id: case:georgescu-legionary-propaganda
     type: Case
@@ -187,6 +189,26 @@ nodes:
   - id: person:Q11163124
     type: Person
     label: Nicușor Daniel Dan
+
+  - id: person:Q104537270
+    type: Person
+    label: Laura-Cătălina Vicol-Ciorbă
+    properties:
+      is_public_figure: true
+      photo_url: "https://www.cdep.ro/parlamentari/l2020/VicolCiorbaLauraCatalina.JPG"
+      photo_credit: "Camera Deputaților (cdep.ro)"
+      dossier_summary: >-
+        Lawyer (she writes of 28 years at the bar) and [[Partidul Social Democrat|PSD]] deputy for
+        [[București]] in 2020–2024, chair of the Chamber's legal committee ([[Comisia juridică, de disciplină
+        și imunități (2020–2024)|Comisia juridică]]) until she stepped down in October 2024, when she also left
+        PSD (Recorder, 11 October 2024). In the [[Dosarul Georgescu–Potra (acțiuni împotriva ordinii
+        constituționale)|Georgescu–Potra case]] she is defence counsel for one of the co-defendants, not for
+        [[Călin Georgescu]] himself (G4Media, 6 December 2026; Streamline, 28 September 2026). She is herself a
+        defendant in the Nordis case at DIICOT: prosecutors accuse her and her husband, a Nordis shareholder,
+        of embezzling buyers' money from the property developer. She was detained in February 2025 and
+        released by the courts; she says she was detained unlawfully and without evidence, and her complaints
+        against the prosecutors were dismissed in July 2026 (G4Media, 6 December 2026). An accusation, not a
+        verdict: the case is still under investigation.
 
 edges:
   - type: NOMINATED
@@ -433,3 +455,15 @@ edges:
     confidence: documented
     evidence:
       - { url: "https://www.wikidata.org/wiki/Q15916774", doc_type: wikidata, retrieved_at: "2026-12-28" }
+
+  - type: COUNSEL_IN
+    source: person:Q104537270
+    target: case:georgescu-constitutional-order
+    last_seen: "2026-12-06"
+    confidence: reported
+    properties: { client: "a co-defendant" }
+    evidence:
+      - { url: "https://www.g4media.ro/cum-este-reclamat-procurorul-din-dosarul-nordis-de-catre-cuplul-vicol-ciorba-plangeri-pe-banda-la-parchetul-general-si-inspectia-judiciara-parchetul-in-decizia-de-clasare-anchetarea-procurorului.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "„Vicol este avocata unuia dintre inculpații din dosarul în care Georgescu este judecat pentru tentativă la lovitură de stat”" }
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28",
+          note: "present in court as attorney on 28 September 2026" }

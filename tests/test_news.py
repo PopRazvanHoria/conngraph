@@ -83,6 +83,7 @@ def test_mentions_full_and_short_names():
     assert ("george", "simion") in name_forms("George-Nicolae Simion")
     assert ("marcel", "ciolacu") in name_forms("Ion-Marcel Ciolacu")
     assert ("kelemen", "hunor") in name_forms("Hunor Kelemen")
+    assert ("laura", "vicol") in name_forms("Laura-Cătălina Vicol-Ciorbă")
     assert fold("Ştefan Ţiriac") == fold("Ștefan Țiriac")
     matcher = Matcher([("p:1", "George-Nicolae Simion"), ("p:2", "Ion Popescu"), ("p:3", "Ion Popescu"),
                        ("p:4", "Călin Georgescu")])
