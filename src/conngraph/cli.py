@@ -151,6 +151,16 @@ def _news(args: argparse.Namespace, store: GraphStore) -> None:
             from .news.mentions import Matcher, link_mentions, people_from_graph
             matcher = Matcher(people_from_graph(store))
             link_mentions(index, matcher)
+        elif args.action == "summarize":
+            from .news.summarize import summarize_many
+            labels = {n.id: n.label for n in store.iter_nodes(["Person"])
+                      if n.properties.get("is_public_figure", True) is not False}
+            ranked = index.db.execute(
+                "SELECT m.node_id, COUNT(*) FROM mentions m JOIN documents d ON d.id = m.document_id "
+                "WHERE m.how = 'name' AND d.crawler IN ('press','gdelt','reddit') "
+                "GROUP BY m.node_id HAVING COUNT(*) >= 3 ORDER BY 2 DESC").fetchall()
+            people = [(n, labels[n]) for n, _ in ranked if n in labels][:args.top]
+            print(summarize_many(index.db, people, args.model))
         elif args.action == "search":
             rows = index.search(" ".join(args.query), args.limit, args.source)
             for row in rows:
@@ -234,10 +244,11 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
     p_news = sub.add_parser("news", help="crawl press, Parliament debates, GDELT and Reddit into a local search index")
-    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "search", "stats"],
+    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "summarize", "search", "stats"],
                         help="crawl: the sites in data/news_sites.yaml; steno: Chamber of Deputies debates; "
                              "gdelt: news links from GDELT; reddit: posts (needs data/local/reddit.json); "
-                             "mentions: find the graph's people in the documents; search: query the index")
+                             "mentions: find the graph's people in the documents; summarize: press summaries by the "
+                             "local model (Ollama); search: query the index")
     p_news.add_argument("query", nargs="*", help="search: words or \"a phrase\"; gdelt/reddit: what to look for")
     p_news.add_argument("--index", default="data/news.db", help="the search index (default data/news.db)")
     p_news.add_argument("--sites-file", default="data/news_sites.yaml")
@@ -255,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     p_news.add_argument("--videos", type=int, default=2, help="video: sittings to transcribe this run (default 2)")
     p_news.add_argument("--keep-video", action="store_true", help="video: keep the downloaded files")
     p_news.add_argument("--sitemaps", type=int, default=8, help="crawl: sitemaps to read per site (more = further back)")
+    p_news.add_argument("--top", type=int, help="summarize: only the N people named most in the press")
+    p_news.add_argument("--model", default="qwen3.5:9b", help="summarize: the Ollama model (default qwen3.5:9b)")
     p_news.add_argument("--raw", default="raw")
 
     args = parser.parse_args(argv)

@@ -26,3 +26,27 @@ def test_press_and_parliament_sections(tmp_path):
     assert "**1** speeches" in lines and "Şedinţa din 21 decembrie 2026" in lines
     from conngraph.news.index import iso_date
     assert iso_date("Wed, 16 Dec 2026 10:00:00 +0200").startswith("2026-12-16")
+
+
+def test_picture_described_quotes_passages(tmp_path):
+    from conngraph.news.people import picture, sentences
+    path = tmp_path / "news.db"
+    with NewsIndex(path) as index:
+        texts = [
+            "Ilie Bolojan, premierul României, a anunțat bugetul. Altceva aici.",
+            "Ilie Bolojan, premierul României, a vizitat spitalul din Oradea. Ilie Bolojan a declarat: „Nu majorăm TVA”.",
+            "Despre vreme. Guvernul condus de Ilie Bolojan a adoptat ordonanța.",
+        ]
+        for i, text in enumerate(texts):
+            doc = index.add(url=f"https://x.ro/{i}", source="x.ro", crawler="press", kind="press", tier=1,
+                            title="t", published=f"2026-12-2{i}", text=text)
+            index.set_mentions(doc, [("p:b", "name", 1)])
+        joke = index.add(url="https://x.ro/s", source="x.ro", crawler="press", kind="satire", tier=3,
+                         title="t", published="2026-12-25", text="Ilie Bolojan, împăratul lumii, a zburat.")
+        index.set_mentions(joke, [("p:b", "name", 1)])
+    import sqlite3
+    pic = picture(sqlite3.connect(path), "p:b", "Ilie Bolojan")
+    assert pic.described_as == [("premierul României", 2)]  # satire is left out
+    assert pic.quotes and "Nu majorăm TVA" in pic.quotes[0].text
+    assert [p.url for p in pic.passages] == ["https://x.ro/2", "https://x.ro/1", "https://x.ro/0"]
+    assert len(sentences("Prima frază. A doua frază! „A treia.”")) == 3

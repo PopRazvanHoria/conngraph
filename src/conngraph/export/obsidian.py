@@ -491,7 +491,7 @@ def export_obsidian(
         if not layers_here and node.id not in summarized:
             body.append("*No connections in this export.*")
         if press is not None and node.type == "Person":
-            more = press.lines(node.id, person_link)
+            more = press.lines(node.id, person_link, node.label)
             if more:
                 body += ["", *more]
         folder = out_dir / node.type

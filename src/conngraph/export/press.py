@@ -6,12 +6,21 @@ documents, and never add edges to the graph.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from typing import Callable
 
+from ..news.people import picture
+
 PRESS = ("press", "gdelt", "reddit")
 PARLIAMENT = ("steno", "senate", "video")
+
+
+def _clean(text: str) -> str:
+    """Text safe inside a Markdown list line: no link brackets, no stray quote marks at the ends."""
+    text = " ".join(text.replace("[", "(").replace("]", ")").split())
+    return text.strip(" ”\"»«")
 
 
 def _title(text: str | None, url: str) -> str:
@@ -42,12 +51,48 @@ class PressSections:
             f"ORDER BY d.published DESC LIMIT ?", (*params, self.latest)).fetchall() if count else []
         return count, rows
 
-    def lines(self, node_id: str, link: Callable[[str], str]) -> list[str]:
+    def _outlet(self, source: str, url: str) -> str:
+        return f"[{self.site_names.get(source, source)}]({url})"
+
+    def what_the_press_says(self, node_id: str, label: str) -> list[str]:
+        out: list[str] = []
+        pic = picture(self.db, node_id, label)
+        if pic.described_as:
+            shown = ", ".join(f"*{_clean(text)}* ({n})" for text, n in pic.described_as)
+            out += [f"**Described as:** {shown}", ""]
+        try:
+            row = self.db.execute("SELECT model, made_at, facts FROM summaries WHERE node_id = ?", (node_id,)).fetchone()
+        except sqlite3.OperationalError:
+            row = None  # no summaries yet
+        if row and json.loads(row[2]):
+            model, made_at, facts = row[0], row[1], json.loads(row[2])
+            out += ["### Summary", "",
+                    f"> [!note] Written by a local model ({model}, {made_at[:10]}) from the passages of the articles "
+                    "linked to each fact. It can be wrong: check the source. Accusations are not verdicts.", ""]
+            for fact in facts:
+                links = ", ".join(self._outlet(src["source"], src["url"]) for src in fact["sources"])
+                out.append(f"- {fact.get('date') or ''} · {_clean(fact['fact'])} · {links}")
+            out.append("")
+        if pic.quotes:
+            out += ["### Quoted", ""]
+            for p in pic.quotes:
+                out.append(f"- {(p.published or '')[:10]} · {_clean(p.text)} · {self._outlet(p.source, p.url)}")
+            out.append("")
+        if pic.passages:
+            out += ["### Key passages", "", "One sentence per article, newest first:", ""]
+            for p in pic.passages:
+                out.append(f"- {(p.published or '')[:10]} · {_clean(p.text)} · {self._outlet(p.source, p.url)}")
+            out.append("")
+        return out
+
+    def lines(self, node_id: str, link: Callable[[str], str], label: str | None = None) -> list[str]:
         out: list[str] = []
         count, rows = self._docs(node_id, "name", PRESS)
         if count:
-            out += ["## In the press", "",
-                    f"Named in **{count:,}** articles in the local index. Latest:", ""]
+            out += ["## In the press", ""]
+            if label:
+                out += self.what_the_press_says(node_id, label)
+            out += ["### Latest articles", "", f"Named in **{count:,}** articles in the local index. Latest:", ""]
             for title, url, source, published, tier, kind in rows:
                 outlet = self.site_names.get(source, source)
                 note = " · satire" if kind == "satire" else " · tabloid" if kind == "tabloid" else ""
