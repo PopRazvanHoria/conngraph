@@ -68,7 +68,7 @@ class PressSections:
             model, made_at, facts = row[0], row[1], json.loads(row[2])
             out += ["### Summary", "",
                     f"> [!note] Written by a local model ({model}, {made_at[:10]}) from the passages of the articles "
-                    "linked to each fact. It can be wrong: check the source. Accusations are not verdicts.", ""]
+                    "linked to each fact. The date is the article's, not always the event's. It can be wrong: check the source. Accusations are not verdicts.", ""]
             for fact in facts:
                 links = ", ".join(self._outlet(src["source"], src["url"]) for src in fact["sources"])
                 out.append(f"- {fact.get('date') or ''} · {_clean(fact['fact'])} · {links}")

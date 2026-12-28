@@ -62,12 +62,35 @@ Pasaje:
 """
 
 
+CHECK = {
+    "type": "object",
+    "properties": {"checks": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"n": {"type": "integer"}, "about_person": {"type": "boolean"},
+                       "supported": {"type": "boolean"}},
+        "required": ["n", "about_person", "supported"]}}},
+    "required": ["checks"],
+}
+
+CHECK_PROMPT = """Verifică fiecare afirmație despre {name} față de pasajele indicate.
+Pentru fiecare afirmație răspunde:
+- about_person: true doar dacă afirmația este despre {name} însuși/însăși (nu despre altă persoană numită în pasaj);
+- supported: true doar dacă pasajele indicate spun exact asta.
+
+Pasaje:
+{passages}
+
+Afirmații:
+{facts}
+"""
+
+
 def ensure_table(db: sqlite3.Connection) -> None:
     db.executescript(SCHEMA)
 
 
-def ask(prompt: str, model: str = DEFAULT_MODEL, timeout: int = 600) -> dict:
-    body = json.dumps({"model": model, "prompt": prompt, "stream": False, "format": OUTPUT, "think": False,
+def ask(prompt: str, model: str = DEFAULT_MODEL, timeout: int = 600, output: dict = OUTPUT) -> dict:
+    body = json.dumps({"model": model, "prompt": prompt, "stream": False, "format": output, "think": False,
                        "options": {"temperature": 0, "num_ctx": 8192}}).encode("utf-8")
     request = urllib.request.Request(OLLAMA, body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -87,8 +110,16 @@ def summarize(db: sqlite3.Connection, node_id: str, label: str, model: str = DEF
     if row and row[0] == digest and not force:
         return json.loads(row[1])
     reply = ask(PROMPT.format(name=label, passages=numbered), model)
+    items = [i for i in reply.get("facts", []) if (i.get("fact") or "").strip()]
+    # Second reading: is each fact about this person, and do its passages say it? Drop the rest.
+    listed = "\n".join(f"{n}. {i['fact']} (pasaje: {', '.join(map(str, i.get('passages', [])))})"
+                        for n, i in enumerate(items, 1))
+    checks = ask(CHECK_PROMPT.format(name=label, passages=numbered, facts=listed), model, output=CHECK)
+    keep = {c.get("n") for c in checks.get("checks", []) if c.get("about_person") and c.get("supported")}
     facts = []
-    for item in reply.get("facts", []):
+    for n, item in enumerate(items, 1):
+        if n not in keep:
+            continue
         refs = [passages[i - 1] for i in item.get("passages", []) if isinstance(i, int) and 1 <= i <= len(passages)]
         text = (item.get("fact") or "").strip()
         if not refs or not text:
