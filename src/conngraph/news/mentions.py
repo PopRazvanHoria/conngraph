@@ -16,6 +16,14 @@ from typing import Callable, Iterable
 from .index import NewsIndex
 
 _WORD = re.compile(r"[a-z0-9]+")
+# A name right after these is a street, a school or a prize named after the person, not the person.
+_NAMED_AFTER = {"bulevardul", "bulevardului", "bd", "b", "dul", "strada", "strazii", "str", "calea", "caii", "piata",
+                "pietei", "soseaua", "soselei", "sos", "aleea", "splaiul", "intrarea", "liceul", "liceului",
+                "colegiul", "colegiului", "scoala", "scolii", "universitatea", "universitatii", "spitalul",
+                "spitalului", "teatrul", "teatrului", "parcul", "parcului", "stadionul", "stadionului", "premiul",
+                "premiului", "fundatia", "fundatiei", "institutul", "institutului", "statuia", "statuii", "bustul",
+                "national", "nationala", "academia", "biblioteca", "muzeul", "muzeului", "aeroportul",
+                "aeroportului", "cartierul", "metrou", "statia", "nava", "bursa", "ordinul"}
 
 
 def fold(text: str) -> str:
@@ -59,6 +67,9 @@ class Matcher:
         while i < len(words):
             for n in self.lengths:
                 person = self.forms.get(tuple(words[i:i + n]))
+                if person and i and words[i - 1] in _NAMED_AFTER:
+                    i += n - 1
+                    break
                 if person:
                     found[person] += 1
                     i += n - 1

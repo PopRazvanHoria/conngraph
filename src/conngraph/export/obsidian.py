@@ -449,6 +449,8 @@ def export_obsidian(
                 return shown
             return f"[[{page}]]" if page == shown else f"[[{page}|{shown}]]"
         return _WIKILINK.sub(one, text)
+    if press is not None:
+        press.write_articles(out_dir, {n.id for n in nodes if n.type == "Person"}, label_of, person_link)
     for node in nodes:
         front: dict[str, Any] = {"id": node.id, "type": node.type, "tags": [node.type]}
         if node.aliases:

@@ -151,6 +151,10 @@ def _news(args: argparse.Namespace, store: GraphStore) -> None:
             from .news.mentions import Matcher, link_mentions, people_from_graph
             matcher = Matcher(people_from_graph(store))
             link_mentions(index, matcher, only_new=not args.all)
+        elif args.action == "articles":
+            from .news.articles import articles_naming_people, summarize_articles
+            ids = articles_naming_people(index.db)[:args.top]
+            print(summarize_articles(index.db, ids, args.model))
         elif args.action == "names":
             import yaml
 
@@ -277,11 +281,11 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
     p_news = sub.add_parser("news", help="crawl press, Parliament debates, GDELT and Reddit into a local search index")
-    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "summarize", "names", "who", "search", "stats"],
+    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "summarize", "articles", "names", "who", "search", "stats"],
                         help="crawl: the sites in data/news_sites.yaml; steno: Chamber of Deputies debates; "
                              "gdelt: news links from GDELT; reddit: posts (needs data/local/reddit.json); "
                              "mentions: find the graph's people in the documents; summarize: press summaries by the "
-                             "local model (Ollama); names: people the press gives a public role who are not in the "
+                             "local model (Ollama); articles: a summary of each article naming someone (Ollama); names: people the press gives a public role who are not in the "
                              "graph; who: what the press says about any name; search: query the index")
     p_news.add_argument("query", nargs="*", help="search: words or \"a phrase\"; gdelt/reddit: what to look for")
     p_news.add_argument("--index", default="data/news.db", help="the search index (default data/news.db)")

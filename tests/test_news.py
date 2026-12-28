@@ -150,3 +150,9 @@ def test_site_require_pattern(tmp_path):
         crawler = SiteCrawler(site, index, tmp_path)
         assert crawler._is_article("https://romania.rferl.org/a/rolul-diicot-in-alegeri/30856050.html")
         assert not crawler._is_article("https://romania.rferl.org/a/33914505.html")  # an audio archive entry
+
+
+def test_streets_named_after_people_are_not_mentions():
+    m = Matcher([("p:1", "Octavian Goga")])
+    assert not m.find("pe Bulevardul Octavian Goga din București")
+    assert m.find("poetul Octavian Goga a scris")["p:1"] == 1

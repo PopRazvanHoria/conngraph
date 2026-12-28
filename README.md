@@ -112,7 +112,11 @@ conngraph news steno --years 2021-2026     # Chamber of Deputies debates, one do
 conngraph news senate --years 2021-2026    # Senate debates (PDF stenograms)
 conngraph news gdelt '"Călin Georgescu"' --from 2024-01-01 --read   # GDELT links, then their text
 conngraph news reddit guvern taxe          # needs data/local/reddit.json: {"client_id": "…", "client_secret": "…"}
-conngraph news mentions                    # which of the graph's people each document names
+conngraph news mentions                    # which of the graph's people each document names (--all: relink every document)
+conngraph news summarize                   # facts about each person from the press (local model, Ollama)
+conngraph news articles                    # a summary of each article that names someone (local model, Ollama)
+conngraph news names --out exports/power-vault/"New names in the press.md"   # public roles not in the graph yet
+conngraph news who "Dragoș Stanca"         # what the indexed press says about any name
 conngraph news search "Potra Dubai"        # words, "a phrase", OR; diacritics ignored
 conngraph news stats
 python scripts/news_report.py --out exports/crawlers-report.html
@@ -123,6 +127,10 @@ rights (tdmrep.json, `tdm-reservation` or `noai` meta tags), sends one request a
 waits on HTTP 429. Speeches are tied to people by their cdep.ro profile link (Chamber) or exact unique
 name (Senate). Reddit authors are never stored. Sites have a kind and tier (`data/news_sites.yaml`): a
 tabloid is never a source on its own, satire never.
+
+With the index present, `export obsidian` adds an `Article/` folder: one note per press article that names
+someone in the vault, with its summary (or its first sentences), the people it names and the sentences
+that name them. People's "Latest articles" link to these notes.
 
 ## Adding a new kind of relationship
 
