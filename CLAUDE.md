@@ -39,8 +39,9 @@ vaults are exported with `--no-dossiers`.
    research. Never minors. Co-defendants and other private persons are not named.
 6. **Accusations.** A charge is an accusation until a final verdict: record it on DEFENDANT_IN and the
    Case status, never as a fact about the person, and say when the person denies it.
-7. **Separation.** Dossier facts (cases layer and the person's own edges) stay in the dossier vault;
-   the focus person must not show up in the tax or power vaults.
+7. **Separation.** Dossier facts (cases layer and the person's own edges) stay in the dossier vault:
+   the focus person is not the center of the tax or power vaults (no page, no dossier ties there). Being
+   named in them is fine, e.g. in "In the press" or "Named together with" on someone else's note.
 
 ## Data and privacy
 

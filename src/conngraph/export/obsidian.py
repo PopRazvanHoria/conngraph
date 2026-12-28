@@ -365,6 +365,7 @@ def export_obsidian(
     no_dossiers: bool = False,
     around: str | None = None,
     through: Iterable[str] = ("Case", "Election"),
+    news_index: str | Path | None = None,
 ) -> int:
     """Write one note per node.
 
@@ -425,6 +426,21 @@ def export_obsidian(
         page_of.setdefault(n.label, names[n.id])
         page_of.setdefault(names[n.id], names[n.id])
 
+    press = None
+    if news_index and Path(news_index).exists():
+        from .press import PressSections
+        site_names = {}
+        sites_file = Path("data/news_sites.yaml")
+        if sites_file.exists():
+            site_names = {x["domain"]: x["name"] for x in yaml.safe_load(sites_file.read_text(encoding="utf-8"))["sites"]}
+        press = PressSections(news_index, site_names)
+    in_vault = {n.id for n in nodes}
+    label_of = {n.id: n.label for n in store.iter_nodes(["Person"])}
+
+    def person_link(node_id: str) -> str:
+        # A link where this vault has the page, plain text where it has not.
+        return f"[[{names[node_id]}]]" if node_id in in_vault else label_of.get(node_id, node_id)
+
     def relink(text: str) -> str:
         def one(m: re.Match) -> str:
             target, shown = m.group(1).strip(), (m.group(2) or m.group(1)).strip()
@@ -474,8 +490,14 @@ def export_obsidian(
             body += _tallies(edges, spec.get("per", "id"), list(spec.get("by", [])), link)
         if not layers_here and node.id not in summarized:
             body.append("*No connections in this export.*")
+        if press is not None and node.type == "Person":
+            more = press.lines(node.id, person_link)
+            if more:
+                body += ["", *more]
         folder = out_dir / node.type
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{names[node.id]}.md").write_text("\n".join(body) + "\n", encoding="utf-8")
+    if press is not None:
+        press.close()
     _write_settings(store, out_dir)
     return len(nodes)

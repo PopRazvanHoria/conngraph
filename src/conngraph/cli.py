@@ -200,6 +200,9 @@ def main(argv: list[str] | None = None) -> int:
     p_export.add_argument("--around", help="obsidian: only the ties of this node id (a person's vault)")
     p_export.add_argument("--through", default="Case,Election",
                           help="with --around: also the ties of neighbours of these types (default Case,Election)")
+    p_export.add_argument("--news", default="data/news.db",
+                          help="obsidian: add 'In the press' and 'In Parliament' to people's notes from this "
+                               "search index, if it exists (default data/news.db; --news none to leave out)")
     p_export.add_argument("--photos", choices=["remote", "download", "none"], default="remote",
                           help="obsidian: show photos from the source site (default), save them into "
                                "the vault for offline use (cached in raw/photos), or leave them out")
@@ -286,7 +289,8 @@ def main(argv: list[str] | None = None) -> int:
                     count = export_obsidian(store, args.out, photos=args.photos,
                                             with_charts=not args.no_charts,
                                             only_connected=args.only_connected, no_dossiers=args.no_dossiers,
-                                            around=args.around, through=args.through.split(","), **filters)
+                                            around=args.around, through=args.through.split(","),
+                                            news_index=None if args.news == "none" else args.news, **filters)
                     print(f"wrote {count} notes to {Path(args.out)}")
     except ValidationError as exc:
         _print_errors(exc.errors)

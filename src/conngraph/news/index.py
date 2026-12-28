@@ -64,6 +64,21 @@ CREATE TABLE IF NOT EXISTS runs (
 """
 
 
+def iso_date(value: str | None) -> str | None:
+    """A date as the source gives it (ISO, or RSS's "Wed, 16 Dec 2026 10:00:00 +0200") as ISO 8601."""
+    if not value:
+        return None
+    value = value.strip()
+    import re
+    if re.match(r"^\d{4}-\d{2}-\d{2}", value):
+        return value
+    from email.utils import parsedate_to_datetime
+    try:
+        return parsedate_to_datetime(value).isoformat()
+    except (TypeError, ValueError, IndexError):
+        return value
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -100,6 +115,7 @@ class NewsIndex:
     def _add(self, *, url: str, source: str, crawler: str, kind: str, tier: int, title: str | None,
             published: str | None, text: str, extra: dict[str, Any] | None = None) -> int | None:
         """Add a document, or fill in the text of one known only by its link. Returns its id if changed."""
+        published = iso_date(published)
         row = self.db.execute("SELECT id, text FROM documents WHERE url = ?", (url,)).fetchone()
         extra_json = json.dumps(extra or {}, ensure_ascii=False)
         with self.db:
