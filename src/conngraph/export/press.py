@@ -130,6 +130,10 @@ class PressSections:
                 f"SELECT id, url, source, kind, tier, title, published, text FROM documents "
                 f"WHERE id IN ({','.join('?' * len(chunk))})", chunk).fetchall()
             for doc_id, url, source, kind, tier, title, published, text in rows:
+                if max(c for _, c in named[doc_id]) < 2 and not any(
+                        forms and _form_pattern(forms).search(fold(title or ""))
+                        for forms in (name_forms(labels.get(n, "")) for n, _ in named[doc_id])):
+                    continue  # named once, outside the title: a sidebar or a link list, not about them
                 day = (published or "")[:10]
                 base = _file_name(f"{day} {title or url}")
                 name, n = base, 2
@@ -175,7 +179,7 @@ class PressSections:
                     body += [f"    - {x}" for x in shown]
                 body.append("")
                 (folder / f"{name}.md").write_text("\n".join(body), encoding="utf-8")
-        return len(ids)
+        return len(self.article_notes)
 
     def lines(self, node_id: str, link: Callable[[str], str], label: str | None = None) -> list[str]:
         out: list[str] = []
