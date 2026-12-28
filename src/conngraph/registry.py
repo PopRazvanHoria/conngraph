@@ -14,7 +14,7 @@ import yaml
 
 from .models import CONFIDENCE_LEVELS, END_REASONS, Edge, Node, normalize_date
 
-PROPERTY_TYPES = ("string", "number", "integer", "boolean", "date", "enum")
+PROPERTY_TYPES = ("string", "number", "integer", "boolean", "date", "enum", "list")
 
 
 class SchemaError(ValueError):
@@ -35,6 +35,7 @@ class PropertySpec:
     type: str
     required: bool = False
     values: tuple[str, ...] = ()
+    links_to: str | None = None  # node type whose names/aliases this value refers to (for exports)
 
     def check(self, value: Any) -> str | None:
         kind = self.type
@@ -54,6 +55,12 @@ class PropertySpec:
                 return f"{self.name}: {exc}"
         if kind == "enum" and value not in self.values:
             return f"{self.name}: {value!r} is not one of {list(self.values)}"
+        if kind == "list":  # a list of strings; with 'values', each item must be one of them
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                return f"{self.name}: expected a list of strings, got {value!r}"
+            wrong = [v for v in value if self.values and v not in self.values]
+            if wrong:
+                return f"{self.name}: {wrong} not among {list(self.values)}"
         return None
 
 
@@ -115,7 +122,7 @@ def _parse_properties(owner: str, raw: dict[str, Any] | None) -> dict[str, Prope
         values = tuple(spec.get("values") or ())
         if kind == "enum" and not values:
             raise SchemaError(f"{owner}.{name}: an enum needs 'values'")
-        specs[name] = PropertySpec(name, kind, bool(spec.get("required", False)), values)
+        specs[name] = PropertySpec(name, kind, bool(spec.get("required", False)), values, spec.get("links_to"))
     return specs
 
 
@@ -197,6 +204,9 @@ class Registry:
             for node_type in et.from_types + et.to_types:
                 if node_type not in self.node_types:
                     errors.append(f"edge type {et.name}: unknown node type {node_type!r}")
+            for spec in et.properties.values():
+                if spec.links_to and spec.links_to not in self.node_types:
+                    errors.append(f"edge type {et.name}.{spec.name}: links_to {spec.links_to!r} is not a node type")
             if et.weight and et.weight not in et.properties:
                 errors.append(f"edge type {et.name}: weight property {et.weight!r} is not defined")
             if et.replaced_by and et.replaced_by not in self.edge_types:

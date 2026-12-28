@@ -6,7 +6,17 @@ __pycache__/
 
 # Generated
 data/*.db
+data/imports/
 exports/
 
 # Raw scraped documents: large, decide later whether they belong in git
 raw/
+
+# Logs
+*.log
+data/manual/family.yaml
+
+# Local keys (Reddit API etc.), never committed
+data/local/
+data/*.db-shm
+data/*.db-wal

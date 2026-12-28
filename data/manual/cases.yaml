@@ -1,0 +1,649 @@
+# Elections and court cases, typed by hand from court and electoral decisions and the press.
+# A person with `dossier` set gets a vault built around them and is left out of the other vaults:
+#     conngraph import data/manual/cases.yaml
+#     conngraph export obsidian exports/calin-georgescu-vault --around person:Q5021363 --only-connected
+# Rules:
+#   - every tie needs evidence; confidence: documented (court or electoral record), reported (press);
+#   - a defendant is accused, not guilty, until a final verdict: set the Case status, never imply more;
+#   - only people with a public role are named, plus relatives named by credible press (never minors);
+#     co-defendants and other private persons are not named;
+#   - status_on / last_seen: the date the status was last confirmed in a source.
+
+nodes:
+  - id: person:Q5021363
+    type: Person
+    label: Călin Georgescu
+    properties:
+      wikidata_id: Q5021363
+      is_public_figure: true
+      birth_date: "1962-03-26"
+      birth_year: 1962
+      dossier: calin-georgescu
+      photo_url: "https://commons.wikimedia.org/wiki/Special:FilePath/C%C4%83lin%20Georgescu%20in%202025.jpg?width=300"
+      photo_credit: "Wikimedia Commons, File:Călin Georgescu in 2025.jpg"
+      summary: >-
+        Soil scientist and environment official, born in [[București]] on 26 March 1962. Graduated in land
+        reclamation from the "Nicolae Bălcescu" Institute of Agronomy, now [[Universitatea de Științe Agricole și
+        Medicină Veterinară]] (1986), and holds a PhD in soil science (1999). Headed the [[Oficiul pentru Mediu al
+        Parlamentului]] (1991), advised Environment Minister [[Marcian Bleahu]] (1992) and was Secretary General
+        of the [[Ministerul Mediului]] (1997–1998). Led [[Asociația Tineretului Ecologist din România (TER)]]
+        (1993–1996), then worked in Club of Rome and sustainability organisations: [[Asociația Română pentru
+        Clubul de la Roma]], [[Centrul European de Cercetare al Clubului de la Roma]] and the [[Global Sustainable
+        Index Institute Foundation]]. Wikipedia also lists him as Romania's representative on the national
+        committee of the UN Environment Programme and as a UN Special Rapporteur on hazardous waste (not checked
+        against UN records). Newsweek România reports that his CV leaves out 1999–2013, when the Romanian
+        Association for the Club of Rome says he was its secretary general. [[Alianța pentru Unirea
+        Românilor|AUR]] proposed him for prime minister in December 2020. As an independent he won the first
+        round of the [[Alegeri prezidențiale 2024|2024 presidential election]], campaigning mostly on TikTok;
+        the Constitutional Court annulled the election, citing undeclared financing (a businessman reportedly
+        paid about $381,000 to TikTok accounts that promoted him) and reports of a coordinated campaign; he said
+        he had no budget and only volunteers. His candidacy for the [[Alegeri prezidențiale 2025|2025
+        re-run]] was rejected, and his ally [[George-Nicolae Simion|George Simion]] ran instead. Commentators
+        describe his views as hostile to NATO and the EU and sympathetic to the interwar Legionary movement. He
+        is on trial in three criminal cases, one of them with his former bodyguard [[Horațiu Potra]], and denies
+        the charges. Married to [[Cristela Georgescu]] since 2006.
+
+  - id: person:cristela-georgescu
+    type: Person
+    label: Cristela Georgescu
+    properties: { is_public_figure: false }
+
+  - id: inst:parlament-oficiul-pentru-mediu
+    type: Institution
+    label: Oficiul pentru Mediu al Parlamentului
+    properties: { level: national }
+
+  - id: inst:ministerul-mediului
+    type: Institution
+    label: Ministerul Mediului
+    properties: { level: national }
+
+  - id: org:asociatia-tineretului-ecologist-din-romania
+    type: Organization
+    label: Asociația Tineretului Ecologist din România (TER)
+    properties: { kind: association }
+
+  - id: org:asociatia-romana-pentru-clubul-de-la-roma
+    type: Organization
+    label: Asociația Română pentru Clubul de la Roma
+    properties: { kind: association }
+
+  - id: org:centrul-european-de-cercetare-al-clubului-de-la-roma
+    type: Organization
+    label: Centrul European de Cercetare al Clubului de la Roma
+    properties: { kind: other }
+
+  - id: org:global-sustainable-index-institute
+    type: Organization
+    label: Global Sustainable Index Institute Foundation
+    properties: { kind: foundation, town: Geneva }
+
+  - id: person:Q21030783
+    type: Person
+    label: Horațiu Potra
+    properties:
+      wikidata_id: Q21030783
+      is_public_figure: true
+      birth_date: "1970-06-14"
+      birth_year: 1970
+      photo_url: "https://spotmedia.ro/wp-content/uploads/2025/02/Potra.jpg"
+      photo_credit: "Spotmedia.ro (photo from its article on him)"
+      summary: ""  # moved to dossier_summary (CLAUDE.md rule 2)
+      dossier_summary: |-
+        Romanian mercenary, born 14 June 1970: a former French Foreign Legion soldier who founded private
+        military firms working in Africa (Central African Republic, then the Democratic Republic of the Congo),
+        a local councillor in Mediaș, and the man behind the bodyguards of [[Călin Georgescu]]. Prosecutors
+        say he has ties to Russian influence circles and to the Wagner group; he denies any ties to Russia,
+        although The Guardian reports he met Russia's ambassador and often travelled to Moscow. He denies the
+        charges against him. **All charges below are accusations: there is no verdict.**
+
+        ### Timeline
+
+        - **2011:** the Sibiu court gave him a suspended sentence of 2 years 8 months at first instance, for
+          using knives and firearms at survival camps ([Recorder](https://recorder.ro/stirile-recorder/5-decembrie-2024-e-mana-rusiei-sua-despre-situatia-romaniei/); the final outcome was not checked).
+        - **Night of 7–8 December 2024**, the day after the election was annulled: police stopped him and about
+          20 men, his 18-year-old son among them, on the road to Bucharest, where Recorder writes they had
+          planned violent protests. In the cars: foreign currency, fireworks, knives, swords and an airsoft
+          pistol. Prosecutors in Ploiești opened a case for breaking the firearms rules and for public
+          incitement, and searched his home ([Recorder, 9 Dec](https://recorder.ro/stirile-recorder/9-decembrie-2024-anchete-in-cascada-dupa-anularea-alegerilor/), [Recorder, 14 Dec](https://recorder.ro/tara-vrem-faptasi/)).
+        - **10 December 2024:** prosecutors asked for 30 days of arrest. The Ploiești court refused and put him
+          under judicial control for two months, finding "no facts showing a concrete and significant disturbance
+          of public order" ([Recorder](https://recorder.ro/stirile-recorder/10-decembrie-2024-directorul-sie-in-misiune-externa-la-o-cursa-de-formula-1/), [Europa Liberă](https://romania.europalibera.org/a/horatiu-potra-eliberat-control-judiciar/33234777.html), [Cotidianul](https://www.cotidianul.ro/dosarul-potra-de-ce-a-respins-judecatorul-arestarea/)).
+        - **13 December 2024:** the Prahova Tribunal rejected the prosecutors' appeal and lifted the judicial
+          control too; the decision was final ([Spotmedia](https://spotmedia.ro/stiri/eveniment/horatiu-potra-scapa-de-controlul-judiciar-decizia-e-definitiva), [Europa Liberă](https://romania.europalibera.org/a/hora%C5%A3iu-potra-scos-de-sub-control-judiciar-tribunalul-prahova-a-respins-propunerea-de-arestare-a-sa/33238940.html)). At that point the file held only the charges from the road stop.
+        - **Early 2025:** he left Romania for Dubai. In searches on 26 February 2025 police found dozens of
+          pistols, machine guns, magazines and grenades at his home ([Recorder](https://recorder.ro/stirile-recorder/28-februarie-2025-reteaua-lui-georgescu-oamenii-aurul-strategia/)).
+        - **28 February 2025:** the High Court issued arrest warrants in his absence for him, his son and his
+          nephew; they were put on the international wanted list, and Romania asked Interpol to list him among
+          its most wanted ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-fiul-si-nepotul-sau-au-fost-extradati-vor-fi-judecati-pentru-tentativa-de-lovitura-de-stat/33576215.html)).
+        - **March 2025:** after Georgescu's candidacy was rejected, Recorder reports he urged his associates and
+          some soldiers to violent action ([Recorder](https://recorder.ro/stirile-recorder/10-martie-2025-mergem-pana-la-capat-strategia-aur-pot-georgescu/)).
+        - **15 September 2025:** indicted with Georgescu and 20 others in the [[Dosarul Georgescu–Potra
+          (acțiuni împotriva ordinii constituționale)|case on actions against the constitutional order]], among
+          other things for setting up a 21-man paramilitary group meant to hijack a protest against the annulled
+          election ([Europa Liberă](https://romania.rferl.org/a/procurorul-general-al-romaniei-a-florenta-toate-firele-razboiului-hibrid-duc-catre-rusia-cu-certitudine-inca-suntem-targetati-/33561724.html)). The prosecutor general said he had tried to obtain asylum in Russia ([Recorder](https://recorder.ro/stirile-recorder/24-septembrie-2025-intoarcerea-mercenarului-potra-prins-in-dubai/)).
+        - **24 September 2025:** detained at Dubai airport with his son and nephew as they were about to board a
+          flight to Moscow ([Europa Liberă](https://romania.rferl.org/a/the-guardian-agenti-rusi-incearca-sa-opreasca-extradarea-lui-horatiunpotra-in-romania-potra-e-acuzat-de-complot-pentru-lovitura-de-stat/33575534.html), [Recorder](https://recorder.ro/stirile-recorder/20-noiembrie-2025-intoarcerea-mercenarului-potra-repatriat/)).
+        - **October 2025:** The Guardian reported that two men close to the Kremlin were trying to block his
+          extradition; his lawyer denied it and said he had chosen to return voluntarily ([Europa Liberă](https://romania.rferl.org/a/avocata-lui-horatiu-potra-spune-ca-acesta-a-decis-sa-se-intoarca-de-buna-voie-in-romania-din-dubai/33577055.html)).
+        - **20–21 November 2025:** extradited to Romania; the Bucharest Court of Appeal put him under arrest for
+          30 days, renewed after that ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-fiul-si-nepotul-sau-mandate-de-arestare-pentru-30-de-zile-decizia-curtii-de-apel-bucuresti-nu-e-definitiva/33598188.html)).
+        - **Second case:** the Prosecutor's Office also investigates him for tax evasion and money laundering:
+          72 million lei earned in the Congo in 2023–2024, allegedly moved through offshore circuits in the UK.
+          Questioned on 23–24 November 2025, he partly admitted the offshore transfers and denied money
+          laundering ([Europa Liberă, 3 Jan 2026](https://romania.rferl.org/a/ce-fac-la-un-an-de-la-anularea-alegerilor-calin-georgescu-si-ceilalti-acuzati-de-manipularea-votului-in-favoarea-rusiei/33634646.html), [Europa Liberă, 24 Nov 2025](https://romania.rferl.org/a/horatiu-potra-audiat-la-parchetul-general-in-legatura-cu-averea-acumulata-in-congo/33601263.html)).
+        - **19 January 2026:** the High Court kept him under arrest for another 30 days ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-ramane-in-arest-preventiv-fiul-si-nepotul-lui-in-arest-la-domiciliu/33653867.html)).
+        - **17 June 2026:** the High Court moved him from prison to house arrest ([Recorder](https://recorder.ro/stirile-recorder/17-iunie-2026-in-cautarea-votului-de-aur/)).
+        - **6 August 2026:** the High Court rejected the challenges to the indictment, so the trial on the
+          merits could start at the Bucharest Court of Appeal.
+        - **3 September 2026:** the High Court accepted his challenge to house arrest; he is tried under
+          judicial control ([Recorder](https://recorder.ro/stirile-recorder/3-septembrie-2026-nicusor-si-lia-intalnire-la-csm/)). The court's reasons were not found in the press.
+        - **Autumn–winter 2026:** witness hearings at the Bucharest Court of Appeal ([Veridica, 2 Dec](https://www.veridica.ro/stiri/au-inceput-audierile-martorilor-in-procesul-lui-calin-georgescu-privind-actiunile-impotriva-ordinii-constitutionale)).
+
+        ### Why he is free during the trial
+
+        Arrest before a verdict is not a punishment: under the Code of Criminal Procedure (art. 202) a court may
+        hold a defendant only to stop a concrete risk (that he flees, tampers with evidence or witnesses, or
+        commits new crimes) and only as long as the measure is proportionate. Judicial control keeps him in
+        Romania, under police supervision and bound by the court's conditions; breaking them can send him back
+        to arrest. This is the general rule, not the High Court's own reasoning in his case, which was not
+        found in the press.
+
+  - id: election:ro-president-2024
+    type: Election
+    label: Alegeri prezidențiale 2024
+    properties:
+      date: "2024-11-24"
+      outcome: "annulled by the Constitutional Court on 6 December 2024; the whole election was re-run in 2025"
+      summary: >-
+        The Court found undeclared campaign financing, about $381,000 paid to TikTok accounts that promoted
+        one candidate, election content not marked as such, and intelligence reports of a coordinated campaign.
+
+  - id: election:ro-president-2025
+    type: Election
+    label: Alegeri prezidențiale 2025
+    properties:
+      date: "2025-05-04"
+      outcome: "re-run of the annulled 2024 election; won by Nicușor Dan in the runoff on 18 May 2025"
+      summary: >-
+        [[Călin Georgescu]]'s candidacy was rejected in March 2025. [[George-Nicolae Simion|George Simion]]
+        won the first round (40.96%) and lost the runoff to [[Nicușor Daniel Dan|Nicușor Dan]].
+
+  - id: case:georgescu-constitutional-order
+    type: Case
+    label: Dosarul Georgescu–Potra (acțiuni împotriva ordinii constituționale)
+    properties:
+      court: Curtea de Apel București
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-09-28"
+      summary: >-
+        About 20 defendants. The High Court rejected the challenges to the file on 6 August 2026, which let
+        the trial on the merits start; hearings were held in September 2026 and witnesses were being heard in
+        December 2026. Former PSD deputy [[Laura-Cătălina Vicol-Ciorbă|Laura Vicol]] defends one of the
+        co-defendants.
+
+  - id: case:georgescu-legionary-propaganda
+    type: Case
+    label: Dosarul Georgescu (propagandă legionară)
+    properties:
+      court: Judecătoria Sectorului 1 București
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-02-09"
+      summary: Public hearings started after the preliminary chamber in February 2026.
+
+  - id: case:georgescu-fraud
+    type: Case
+    label: Dosarul Georgescu (grup infracțional organizat, înșelăciune)
+    properties:
+      court: Tribunalul Ilfov
+      case_kind: criminal
+      status: on_trial
+      status_on: "2026-12-21"
+      summary: >-
+        Indicted by DIICOT: investors' money allegedly moved to offshore accounts in 2021–2023 (about
+        €1.1 million). On 21 December 2026 the Bucharest Court of Appeal kept the defendant under house arrest.
+
+  - id: person:Q15916774
+    type: Person
+    label: Marcian Bleahu
+    properties:
+      wikidata_id: Q15916774
+      is_public_figure: true
+      birth_date: "1924-03-14"
+      birth_year: 1924
+      death_date: "2019-07-30"
+      photo_url: "https://commons.wikimedia.org/wiki/Special:FilePath/Marcian%20Bleahu.jpg?width=300"
+      photo_credit: "Wikimedia Commons, File:Marcian Bleahu.jpg"
+      dossier_summary: >-
+        Geologist and speleologist (1924–2019), born in [[Brașov]], one of the pioneers of Romanian cave science
+        and a member of the Romanian Academy. Worked at the Geological Institute from 1949 to 1999 and taught at
+        the University of Bucharest. After 1989 he co-founded the [[Mișcarea Ecologistă din România]], was a
+        senator in 1990–1992 and 1996–2000, and Minister of the Environment in the Stolojan cabinet
+        (October 1991 – November 1992) at the [[Ministerul Mediului]], where [[Călin Georgescu]] was his adviser.
+
+  - id: org:miscarea-ecologista-din-romania
+    type: Organization
+    label: Mișcarea Ecologistă din România
+    properties: { kind: other }
+
+  - id: person:Q20058774
+    type: Person
+    label: George-Nicolae Simion
+    properties:
+      dossier_summary: >-
+        Leader of [[Alianța pentru Unirea Românilor|AUR]] and a deputy since 2020. Political ally of [[Călin
+        Georgescu]]: after Georgescu was barred, he ran in the [[Alegeri prezidențiale 2025|2025 re-run]], won
+        the first round on 4 May 2025 with 40.96% and lost the runoff on 18 May to [[Nicușor Daniel Dan|Nicușor
+        Dan]]. Prosecutors opened an investigation into him for inciting violence after Georgescu was barred.
+
+  - id: person:Q11163124
+    type: Person
+    label: Nicușor Daniel Dan
+
+  - id: person:Q104537270
+    type: Person
+    label: Laura-Cătălina Vicol-Ciorbă
+    properties:
+      is_public_figure: true
+      photo_url: "https://www.cdep.ro/parlamentari/l2020/VicolCiorbaLauraCatalina.JPG"
+      photo_credit: "Camera Deputaților (cdep.ro)"
+      dossier_summary: |-
+        Lawyer (she writes of 28 years at the bar) and [[Partidul Social Democrat|PSD]] deputy for
+        [[București]] in 2020–2024, chair of the Chamber's legal committee ([[Comisia juridică, de disciplină
+        și imunități (2020–2024)|Comisia juridică]]) from November 2021 to October 2024. In the
+        [[Dosarul Georgescu–Potra (acțiuni împotriva ordinii constituționale)|Georgescu–Potra case]] she is
+        defence counsel for one of the co-defendants, not for [[Călin Georgescu]] himself. She is herself a
+        defendant in the [[Dosarul Nordis (DIICOT)|Nordis case]], together with her husband
+        [[Vladimir Răzvan Ciorbă|Vladimir Ciorbă]], the main shareholder of the Nordis property group.
+        **The Nordis charges are accusations: she has not been indicted, and there is no verdict.** She says
+        she was detained unlawfully and without evidence.
+
+        ### Timeline
+
+        - **1999–2001:** trainee lawyer in the office of Nicolae Cerveni; her own law office from 2001. Her CV
+          lists a law degree (University of Bucharest; she also studied at the private Nicolae Titulescu
+          university) and a master's in probation at Spiru Haret (2008)
+          ([G4Media, 22 Dec 2021](https://www.g4media.ro/cv-ul-laurei-vicol-a-aparut-pe-site-ul-camerei-deputatilor-la-un-an-de-la-alegeri-dupa-o-solicitare-g4media-ro-sefa-comisiei-juridice-a-facut-dreptul-la-o-universitate-privata-si-master-la-spiru-h.html)).
+        - **As a lawyer** she defended former DIICOT chief Alina Bica and, the press writes, figures of the
+          Bucharest underworld. In April 2016 the DNA sent her to trial for favouring an offender and forging
+          private documents; the High Court acquitted her. In 2020 she was heard as a witness by DIICOT after
+          being wiretapped talking with a defendant in an organised-crime case
+          ([Europa Liberă, 26 Nov 2021](https://romania.europalibera.org/a/laura-vicol-comisia-juridica/31580226.html);
+          [Recorder, 8 Oct 2025](https://recorder.ro/stirile-recorder/8-octombrie-2025-de-ce-ploua-cu-sentinte-favorabile-marilor-condamnati/)).
+        - **December 2020:** elected PSD deputy for Bucharest. Her 2021 asset declaration listed jewellery and
+          watches worth €777,000 (Europa Liberă, 26 Nov 2021); Recorder called her the richest deputy
+          ([Recorder, 12 Oct 2024](https://recorder.ro/newsletter/s-a-strigat-out-din-fundul-curttii/)).
+        - **25 November 2021:** voted chair of the legal committee despite the criticism of her past as a
+          lawyer; [[Ion-Marcel Ciolacu|Marcel Ciolacu]] defended her in public, and she said she was "proud of
+          everything I have done" ([Spotmedia](https://spotmedia.ro/stiri/politica/contestata-pentru-ca-a-fost-avocatul-interlopilor-vicol-isi-apara-numirea-la-sefia-comisiei-juridice-sunt-mandra-pentru-tot-ce-am-facut);
+          [Recorder, 18 Feb 2025](https://recorder.ro/inca-doua-zboruri-private-ascunse-de-marcel-ciolacu-premierul-si-a-plimbat-toata-familia-cu-avioanele-nordis/)).
+        - **May 2022:** flew to Nice on a private plane chartered by Nordis with Marcel Ciolacu,
+          [[Sorin-Mihai Grindeanu|Sorin Grindeanu]] and [[Alfred-Robert Simonis|Alfred Simonis]] (G4Media,
+          November 2024). Recorder later documented more Nordis-paid flights with PSD leaders. Grindeanu and
+          her husband say the politicians paid for their trips
+          ([Europa Liberă, 21 Oct 2025](https://romania.rferl.org/a/dosarul-nordis-plangeri-penale-extindere-ancheta/33566020.html)).
+          The Chamber set up an inquiry into these flights: [[Comisia parlamentară de anchetă "Mykonos-Nordis" pentru investigarea zborurilor private către Mykonos și Nisa efectuate de parlamentari, demnitari și judecători ai Curții Constituționale (2024–2028)|the Mykonos–Nordis committee]].
+        - **April 2023:** as committee chair she struck out all amendments to the criminal codes, including
+          those the coalition had voted in the Senate ([Recorder, 7 Apr 2023](https://recorder.ro/newsletter/31309/)).
+        - **7 October 2024:** Recorder publishes "Schema Nordis": the group took large advances for flats it
+          did not deliver ([Recorder](https://recorder.ro/schema-nordis-masinaria-de-facut-bani-a-celui-mai-puternic-clan-politico-imobiliar/)).
+          The next day she resigned as committee chair, blaming "unfair games"; on 10 October she left PSD
+          ([Recorder, 8 Oct 2024](https://recorder.ro/stirile-recorder/8-octombrie-2024-demisie-la-varf-in-urma-unei-anchete-recorder/);
+          [Recorder, 11 Oct 2024](https://recorder.ro/stirile-recorder/11-octombrie-2024-psd-se-leapada-de-laura-vicol/)).
+          Her term as deputy ended in December 2024.
+        - **3 February 2025:** DIICOT searches across Romania and in Monaco; she and her husband are detained.
+          Prosecutors suspect her of helping embezzle almost 50 million lei, and say she received 4 million lei
+          from group companies as "advances and salaries" without working there
+          ([Recorder, 3 Feb](https://recorder.ro/stirile-recorder/3-februarie-2025-dosarul-nordis-familia-vicol-ciorba-retinuta/);
+          [Recorder, 4 Feb 2025](https://recorder.ro/stirile-recorder/4-februarie-2025-unde-s-au-dus-banii-nordis-in-sifonierul-laurei/)).
+          Her answer then: "My husband gave me money and I have admitted it"; she rejected the prosecutors'
+          picture, saying much of her income went to donations
+          ([Stiripesurse, 1 Oct 2026](https://www.stiripesurse.ro/evolutie-dosar-nordis-diicot-urmarire-penala-laura-vicol-acuzatii_3924865)).
+        - **5 February 2025:** the Bucharest Court of Appeal arrests her for 30 days; the judge wrote that she
+          knew of the searches days before and handed the investigators a brand-new phone
+          ([Recorder, 5 Feb 2025](https://recorder.ro/stirile-recorder/05-februarie-2025-arestari-preventive-in-dosarul-nordis-o-sa-aveti-mari-surprize/);
+          [G4Media, 6 Dec 2026](https://www.g4media.ro/cum-este-reclamat-procurorul-din-dosarul-nordis-de-catre-cuplul-vicol-ciorba-plangeri-pe-banda-la-parchetul-general-si-inspectia-judiciara-parchetul-in-decizia-de-clasare-anchetarea-procurorului.html)).
+          She and her husband denied having denounced the politicians who flew with them
+          ([Recorder, 6 Feb 2025](https://recorder.ro/stirile-recorder/6-februarie-2025-cum-ii-pregateste-statul-pe-mercenarii-lui-potra/)).
+        - **14 February 2025:** the High Court frees both after about ten days; she is investigated with no
+          preventive measure, her husband under judicial control (lifted in 2025). One of the three judges
+          wanted her under house arrest
+          ([Recorder, 14 Feb 2025](https://recorder.ro/stirile-recorder/14-februarie-2025-ce-crede-administratia-trump-despre-anularea-alegerilor/); G4Media, 6 Dec 2026).
+        - **June 2025:** four Nordis buyers file a criminal complaint with the DNA against Ciolacu, Grindeanu
+          and her: a complaint, not a charge ([Recorder, 16 Jun 2025](https://recorder.ro/stirile-recorder/16-iunie-2025-schema-nordis-ciolacu-si-grindeanu-reclamati-la-dna/)).
+        - **October–November 2025:** the investigation is widened after more than 300 new complaints
+          (€36 million); Parliament unanimously passes the "Nordis law" capping developers' advances
+          ([Europa Liberă, 21 Oct 2025](https://romania.rferl.org/a/dosarul-nordis-plangeri-penale-extindere-ancheta/33566020.html);
+          [Europa Liberă, 12 Nov 2025](https://romania.rferl.org/a/legea-nordis-a-fost-votata-in-parlament-cu-unanimitate-de-voturi/33589673.html)).
+        - **2 February 2026:** she files a criminal complaint for abuse of office against the Nordis case
+          prosecutor and his superior, Adrian Todoran (who is also the prosecutor in
+          [[Dosarul Georgescu (grup infracțional organizat, înșelăciune)|Georgescu's fraud case]]). It was
+          dismissed on 15 July 2026: the reviewing prosecutor found no offence and noted that the High Court
+          had asked for more evidence, not for the case against her to be dropped. She says the decision was
+          taken without hearing her, and in October 2026 filed a new complaint (G4Media, 6 Dec 2026).
+        - **30 September 2026:** DIICOT widens the charges against her
+          ([Agerpres, 1 Oct 2026](https://agerpres.ro/justitie/2026/10/01/laura-vicol-noi-acuzatii-in-dosarul-nordis-fals-in-declaratii-spalarea-de-bani-si-complicitate-la-in--1598972)):
+          - *false statements:* as a deputy (2020–2025) she allegedly left out of her asset declarations
+            more than 15.6 million lei of income (salaries, dividends, loan repayments), a 910,000-lei loan she
+            gave, loans she took, and more than 300,000 lei in gifts and benefits;
+          - *money laundering:* she allegedly declared a fictitious loan to another defendant, then took
+            1.595 million lei from a suspect as its "repayment", money prosecutors say was embezzled;
+          - *complicity in fraud:* in 2019–2025, with no role in the companies, she allegedly helped sell
+            holiday flats in Mamaia and Sinaia that were not built or not handed over (over €122,000 of loss).
+          No reaction from her was reported.
+        - **December 2026:** prosecutors accuse the couple of taking more than €70 million from the companies
+          for holidays, luxury goods and cars, €1.5 million of it on private jets and helicopters. The case is
+          still under investigation (G4Media, 6 Dec 2026). She is defence counsel in the Georgescu–Potra trial
+          (G4Media, 6 Dec 2026; [Streamline, 28 Sep 2026](https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order)).
+
+        Not checked: the date of her 2016 acquittal; the CV's claims beyond what G4Media reports.
+
+  - id: case:nordis
+    type: Case
+    label: Dosarul Nordis (DIICOT)
+    properties:
+      court: DIICOT (urmărire penală)
+      case_kind: criminal
+      status: investigation
+      status_on: "2026-12-06"
+      summary: >-
+        DIICOT investigation into the Nordis property group, which took buyers' advances for flats that were
+        not delivered (Recorder, "Schema Nordis", 7 October 2024). The main shareholder and his wife, former
+        PSD deputy [[Laura-Cătălina Vicol-Ciorbă|Laura Vicol]], were detained in February 2025 and freed by
+        the High Court; the investigation was widened in October 2025 after more than 300 new complaints and
+        again in September 2026. No indictment as of December 2026.
+
+edges:
+  - type: DEFENDANT_IN
+    source: person:Q104537270
+    target: case:nordis
+    valid_from: "2025-02-03"
+    last_seen: "2026-12-06"
+    confidence: reported
+    properties: { charges: ["embezzlement and money laundering of buyers' money (as suspected in February 2025)",
+                            "false statements in her asset declarations, continuing (added 30 Sep 2026)",
+                            "money laundering, continuing (added 30 Sep 2026)",
+                            "complicity in fraud (added 30 Sep 2026)"] }
+    evidence:
+      - { url: "https://recorder.ro/stirile-recorder/4-februarie-2025-unde-s-au-dus-banii-nordis-in-sifonierul-laurei/", doc_type: press, retrieved_at: "2026-12-29",
+          note: "detained 3 Feb 2025; suspected of helping embezzle almost 50 million lei" }
+      - { url: "https://agerpres.ro/justitie/2026/10/01/laura-vicol-noi-acuzatii-in-dosarul-nordis-fals-in-declaratii-spalarea-de-bani-si-complicitate-la-in--1598972", doc_type: press, retrieved_at: "2026-12-29",
+          note: "charges widened on 30 Sep 2026; DIICOT officials confirmed it was her" }
+      - { url: "https://www.g4media.ro/cum-este-reclamat-procurorul-din-dosarul-nordis-de-catre-cuplul-vicol-ciorba-plangeri-pe-banda-la-parchetul-general-si-inspectia-judiciara-parchetul-in-decizia-de-clasare-anchetarea-procurorului.html", doc_type: press, retrieved_at: "2026-12-29",
+          note: "still under investigation in December 2026; she says she was detained unlawfully" }
+
+  - type: MEMBER_OF
+    source: person:Q104537270
+    target: party:cdep-40
+    valid_from: "2020-12-21"
+    valid_to: "2024-10-10"
+    end_reason: explicit
+    confidence: reported
+    evidence:
+      - { url: "https://romania.rferl.org/a/dosarul-nordis-plangeri-penale-extindere-ancheta/33566020.html", doc_type: press, retrieved_at: "2026-12-29",
+          note: "„Pe 10 octombrie 2024, Laura Vicol a demisionat din PSD”" }
+
+  - type: NOMINATED
+    source: party:cdep-77
+    target: person:Q5021363
+    properties: { office: prim-ministru }
+    valid_from: "2020-12"
+    valid_to: "2020-12"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28",
+          note: "AUR's proposal for prime minister, December 2020 (Digi24, Știrile ProTV)" }
+
+  - type: CANDIDATE_IN
+    source: person:Q5021363
+    target: election:ro-president-2024
+    properties: { result: "1st in the first round, 24 November 2024; the election was annulled" }
+    valid_from: "2024-11-24"
+    valid_to: "2024-12-06"
+    confidence: documented
+    evidence:
+      - { url: "https://www.pbs.org/newshour/world/top-court-annuls-romanias-first-round-of-presidential-voting", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://occrp.org/en/news/romanian-court-nixes-presidential-election-orders-new-campaign-and-vote", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q5021363
+    target: election:ro-president-2025
+    properties: { result: "candidacy rejected by the Central Electoral Bureau (9 March 2025), upheld unanimously by the Constitutional Court (11 March 2025)" }
+    valid_from: "2025-03-07"
+    valid_to: "2025-03-11"
+    confidence: documented
+    evidence:
+      - { url: "https://www.romania-insider.com/society/calin-georgescu-barred-presidential-elections-ccr-romania-march-2025", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.rferl.org/amp/romania-calin-georgescu-election-ban-vance-trump-russia/33344226.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q20058774
+    target: election:ro-president-2025
+    properties: { result: "1st in the first round (40.96%, 4 May 2025); lost the runoff (18 May 2025)" }
+    valid_from: "2025-05-04"
+    valid_to: "2025-05-18"
+    confidence: documented
+    evidence:
+      - { url: "https://www.romania-insider.com/society/romania-presidential-elections-2025-partial-results", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.pbs.org/newshour/world/pro-eu-centrist-wins-romanias-tense-presidential-runoff-over-hard-right-nationalist", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: CANDIDATE_IN
+    source: person:Q11163124
+    target: election:ro-president-2025
+    properties: { result: "2nd in the first round (20.99%); won the runoff (18 May 2025)" }
+    valid_from: "2025-05-04"
+    valid_to: "2025-05-18"
+    confidence: documented
+    evidence:
+      - { url: "https://www.pbs.org/newshour/world/pro-eu-centrist-wins-romanias-tense-presidential-runoff-over-hard-right-nationalist", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-constitutional-order
+    properties: { charges: ["complicity to actions against the constitutional order", "repeatedly communicating false information"] }
+    last_seen: "2026-09-28"
+    confidence: reported
+    evidence:
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://www.euronews.com/2025/02/26/romanias-georgescu-taken-in-for-questioning-to-prosecutor-generals-office-amid-country-wid", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q21030783
+    target: case:georgescu-constitutional-order
+    valid_from: "2025-09-15"
+    last_seen: "2026-12-02"
+    confidence: reported
+    properties: { charges: ["attempted actions against the constitutional order", "setting up a 21-man paramilitary group", "breaking the firearms rules", "public incitement"] }
+    evidence:
+      - { url: "https://romania.rferl.org/a/procurorul-general-al-romaniei-a-florenta-toate-firele-razboiului-hibrid-duc-catre-rusia-cu-certitudine-inca-suntem-targetati-/33561724.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "indicted for, among other things, a paramilitary group of 21 meant to hijack a protest" }
+      - { url: "https://romania.rferl.org/a/horatiu-potra-ramane-in-arest-preventiv-fiul-si-nepotul-lui-in-arest-la-domiciliu/33653867.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "indicted on 15 September 2025; denies the charges" }
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28",
+          note: "co-defendant; the source does not detail his charges" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-legionary-propaganda
+    properties: { charges: ["promoting fascist, legionary and xenophobic ideas (2020–2025)"] }
+    last_seen: "2026-02-09"
+    confidence: reported
+    evidence:
+      - { url: "https://www.romania-insider.com/society/calin-georgescu-trial-far-right-propaganda-feb-2026", doc_type: press, retrieved_at: "2026-12-28" }
+      - { url: "https://balkaninsight.com/2026/02/09/trial-of-far-right-romanian-former-presidential-candidate-set-to-begin/bi/", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: DEFENDANT_IN
+    source: person:Q5021363
+    target: case:georgescu-fraud
+    properties: { charges: ["setting up an organised criminal group", "aggravated continuing fraud"] }
+    last_seen: "2026-12-21"
+    confidence: reported
+    evidence:
+      - { url: "https://pollar.news/en/event/georgescu-stays-under-house-arrest", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: BORN_IN
+    source: person:Q5021363
+    target: place:Q19660
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: STUDIED_AT
+    source: person:Q5021363
+    target: school:universitatea-de-stiinte-agricole-si-medicina-veterinara
+    valid_to: "1986"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28", note: "land reclamation, Institutul Agronomic Nicolae Bălcescu, which became this university" }
+
+  - type: FAMILY
+    subtype: spouse
+    source: person:Q5021363
+    target: person:cristela-georgescu
+    valid_from: "2006"
+    confidence: reported
+    evidence:
+      - { url: "https://tvrinfo.ro/?p=381972", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:parlament-oficiul-pentru-mediu
+    properties: { role: "șef al Oficiului pentru Mediu" }
+    valid_from: "1991"
+    end_reason: unknown
+    last_seen: "1991"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:ministerul-mediului
+    properties: { role: "consilier al ministrului Marcian Bleahu" }
+    valid_from: "1992"
+    end_reason: unknown
+    last_seen: "1992"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q5021363
+    target: inst:ministerul-mediului
+    properties: { role: "secretar general" }
+    valid_from: "1997"
+    valid_to: "1998"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:asociatia-tineretului-ecologist-din-romania
+    properties: { role: "conducător" }
+    valid_from: "1993"
+    valid_to: "1996"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:asociatia-romana-pentru-clubul-de-la-roma
+    properties: { role: "secretar general" }
+    valid_from: "1999"
+    valid_to: "2013"
+    confidence: reported
+    evidence:
+      - { url: "https://newsweek.ro/investigatii/exclusiv-georgescu-minte-in-cv-de-ce-nu-admite-ca-a-fost-conectat-23-ani-in-clubul-de-la-roma", doc_type: press, retrieved_at: "2026-12-28", note: "left out of his CV, per the association; he left it in 2021" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:centrul-european-de-cercetare-al-clubului-de-la-roma
+    properties: { role: "președinte" }
+    valid_from: "2013"
+    valid_to: "2015"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q5021363
+    target: org:global-sustainable-index-institute
+    properties: { role: "director executiv" }
+    valid_from: "2015"
+    valid_to: "2016"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q21030783
+    properties: { how: "his bodyguard" }
+    confidence: reported
+    evidence:
+      - { url: "https://www.yahoo.com/news/romanian-far-faces-rush-election-112923501.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q20058774
+    properties: { how: "political ally: the AUR leader ran in the 2025 re-run after Georgescu was barred" }
+    valid_from: "2025-03"
+    confidence: reported
+    evidence:
+      - { url: "https://www.yahoo.com/news/romania-far-seeks-last-minute-100519678.html", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: ASSOCIATED_WITH
+    source: person:Q5021363
+    target: person:Q15916774
+    properties: { how: "his adviser at the Ministry of Environment (1992)" }
+    valid_from: "1992"
+    end_reason: unknown
+    last_seen: "1992"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/C%C4%83lin_Georgescu", doc_type: reference, retrieved_at: "2026-12-28" }
+
+  - type: HOLDS_ROLE
+    source: person:Q15916774
+    target: inst:ministerul-mediului
+    properties: { role: "ministru al mediului" }
+    valid_from: "1991-10"
+    valid_to: "1992-11"
+    confidence: reported
+    evidence:
+      - { url: "https://en.wikipedia.org/wiki/Ministry_of_Environment_(Romania)", doc_type: reference, retrieved_at: "2026-12-28" }
+      - { url: "https://www.mediafax.ro/life-inedit/a-murit-marcian-bleahu-unul-dintre-cei-mai-mari-speologi-romani-18256407/amp", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: INVOLVED_IN
+    source: person:Q15916774
+    target: org:miscarea-ecologista-din-romania
+    properties: { role: "co-founder" }
+    valid_from: "1990"
+    end_reason: unknown
+    last_seen: "1990"
+    confidence: reported
+    evidence:
+      - { url: "https://www.mediafax.ro/life-inedit/a-murit-marcian-bleahu-unul-dintre-cei-mai-mari-speologi-romani-18256407/amp", doc_type: press, retrieved_at: "2026-12-28" }
+
+  - type: BORN_IN
+    source: person:Q15916774
+    target: place:Q82174
+    confidence: documented
+    evidence:
+      - { url: "https://www.wikidata.org/wiki/Q15916774", doc_type: wikidata, retrieved_at: "2026-12-28" }
+
+  - type: COUNSEL_IN
+    source: person:Q104537270
+    target: case:georgescu-constitutional-order
+    last_seen: "2026-12-06"
+    confidence: reported
+    properties: { client: "a co-defendant" }
+    evidence:
+      - { url: "https://www.g4media.ro/cum-este-reclamat-procurorul-din-dosarul-nordis-de-catre-cuplul-vicol-ciorba-plangeri-pe-banda-la-parchetul-general-si-inspectia-judiciara-parchetul-in-decizia-de-clasare-anchetarea-procurorului.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "„Vicol este avocata unuia dintre inculpații din dosarul în care Georgescu este judecat pentru tentativă la lovitură de stat”" }
+      - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28",
+          note: "present in court as attorney on 28 September 2026" }

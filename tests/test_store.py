@@ -92,3 +92,11 @@ def test_edge_round_trip(store):
     assert edge.confidence == "reported"
     assert edge.from_precision == "year" and edge.valid_to == "2022-12-31"
     assert edge.evidence[0].url.startswith("https://example.org/")
+
+
+def test_empty_value_removes_a_property():
+    from conngraph.store import Node
+    old = Node("person:x", "Person", "X", {"summary": "old", "birth_year": 1970}, [])
+    new = Node("person:x", "Person", "X", {"summary": "", "dossier_summary": "new"}, [])
+    merged = GraphStore.merge_nodes(old, new)
+    assert merged.properties == {"birth_year": 1970, "dossier_summary": "new"}

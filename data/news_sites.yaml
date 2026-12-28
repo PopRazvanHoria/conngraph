@@ -1,0 +1,77 @@
+# Sites the news crawler reads (planned: `conngraph fetch news`).
+# The crawler finds articles through each site's robots.txt "Sitemap:" lines and its RSS feed,
+# obeys robots.txt, waits between requests, caches in raw/news/, and backs off on HTTP 429.
+#
+# kind:
+#   agency       news agency or public broadcaster
+#   press        established national press
+#   investigative  investigative outlet
+#   regional     local press
+#   tabloid      kept, but its claims are never used alone as a source
+#   satire       indexed for search only; never a source of facts
+#   self         the person's own site: a source for what they say, not for facts about them
+# tier: 1 = prefer, 2 = fine, 3 = only alongside a tier 1-2 source
+#
+# Seeded from the first 5 Google result pages for "calin georgescu" (2026-12-28), plus earlier picks.
+
+sites:
+  # agencies and public broadcasters
+  - { domain: news.ro,               name: News.ro,              kind: agency,  tier: 1 }
+  - { domain: mediafax.ro,           name: Mediafax,             kind: agency,  tier: 1 }
+  - { domain: rador.ro,              name: Rador,                kind: agency,  tier: 1 }
+  - { domain: radioromania.ro,       name: Radio România,        kind: agency,  tier: 1 }
+  - { domain: romania-actualitati.ro, name: România Actualități, kind: agency,  tier: 1 }
+  - { domain: tvrinfo.ro,            name: TVR Info,             kind: agency,  tier: 1 }
+  - { domain: rfi.fr,                name: RFI România,          kind: agency,  tier: 1, path: /ro/ }
+  - { domain: dw.com,                name: DW România,           kind: agency,  tier: 1, path: /ro/ }
+  - { domain: romania.europalibera.org, name: Europa Liberă România, kind: agency, tier: 1, also: [romania.rferl.org], require: "^/a/[^/]+/[0-9]+[.]html$" }
+
+  # national press
+  - { domain: digi24.ro,             name: Digi24,               kind: press,   tier: 1 }
+  - { domain: hotnews.ro,            name: HotNews.ro,           kind: press,   tier: 1 }
+  - { domain: g4media.ro,            name: G4Media,              kind: press,   tier: 1 }
+  - { domain: libertatea.ro,         name: Libertatea,           kind: press,   tier: 1 }
+  - { domain: adevarul.ro,           name: Adevărul,             kind: press,   tier: 1 }
+  - { domain: spotmedia.ro,          name: Spotmedia.ro,         kind: press,   tier: 1 }
+  - { domain: euronews.ro,           name: Euronews România,     kind: press,   tier: 1 }
+  - { domain: europafm.ro,           name: Europa FM,            kind: press,   tier: 1 }
+  - { domain: bursa.ro,              name: Ziarul Bursa,         kind: press,   tier: 2 }
+  - { domain: cursdeguvernare.ro,    name: Curs de Guvernare,    kind: press,   tier: 2 }
+  - { domain: presshub.ro,           name: PressHub,             kind: press,   tier: 2 }
+  - { domain: newsweek.ro,           name: Newsweek România,     kind: press,   tier: 2 }
+  - { domain: gandul.ro,             name: Gândul,               kind: press,   tier: 2 }
+  - { domain: antena3.ro,            name: Antena 3,             kind: press,   tier: 2 }
+  - { domain: veridica.ro,           name: Veridica,             kind: press,   tier: 2 }
+
+  # investigative
+  - { domain: recorder.ro,           name: Recorder,             kind: investigative, tier: 1 }
+  - { domain: pressone.ro,           name: PressOne,             kind: investigative, tier: 1 }
+  - { domain: riseproject.ro,        name: RISE Project,         kind: investigative, tier: 1 }
+
+  # regional
+  - { domain: bzb.ro,                name: Bună Ziua Brașov,     kind: regional, tier: 2 }
+  - { domain: ziuaconstanta.ro,      name: Ziua de Constanța,    kind: regional, tier: 2 }
+  - { domain: tomisnews.ro,          name: Tomis News,           kind: regional, tier: 3 }
+  - { domain: r3media.ro,            name: R3media,              kind: regional, tier: 3 }
+
+  # weak sources: searchable, never enough alone
+  - { domain: fanatik.ro,            name: Fanatik,              kind: tabloid, tier: 3 }
+  - { domain: goldring.ro,           name: Goldring,             kind: tabloid, tier: 3 }
+  - { domain: catavencii.ro,         name: Cațavencii,           kind: satire,  tier: 3 }
+
+  # people's own sites
+  - { domain: calingeorgescu.ro,     name: Călin Georgescu (own site), kind: self, tier: 3 }
+
+# Seen in the results but not crawled, and why.
+skipped:
+  - { domain: tiktok.com,        why: "platform terms forbid scraping" }
+  - { domain: facebook.com,      why: "platform terms forbid scraping" }
+  - { domain: instagram.com,     why: "platform terms forbid scraping" }
+  - { domain: youtube.com,       why: "not crawled; a channel's official RSS feed (titles and dates) may be added per channel" }
+  - { domain: gettyimages.com,   why: "licensed photos" }
+  - { domain: listafirme.ro,     why: "commercial database; use ONRC open data on data.gov.ro" }
+  - { domain: librariaonline.ro, why: "bookshop" }
+  - { domain: upit.ro,           why: "a CV with contact fields; career facts only, by hand" }
+  - { domain: portal.just.ro,    why: "court records; read through its own web service, not crawled" }
+  - { domain: wikipedia.org,     why: "already used through Wikidata" }
+  - { domain: bbc.com,           why: "English; add later if English sources are wanted" }
