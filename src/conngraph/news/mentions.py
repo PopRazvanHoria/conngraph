@@ -30,8 +30,12 @@ def name_forms(label: str) -> set[tuple[str, ...]]:
     forms = {tuple(words)}
     parts = label.split()
     if len(parts) >= 2 and "-" in parts[0]:
-        first = _WORD.findall(fold(parts[0].split("-")[0]))
-        forms.add(tuple(first + _WORD.findall(fold(" ".join(parts[1:])))))
+        # "Ion-Marcel Ciolacu" is "Marcel Ciolacu" in the press, "Nicolae-Liviu Dragnea" is "Liviu Dragnea".
+        rest = _WORD.findall(fold(" ".join(parts[1:])))
+        for first in parts[0].split("-"):
+            forms.add(tuple(_WORD.findall(fold(first)) + rest))
+    if len(parts) == 2 and "-" not in label:
+        forms.add(tuple(reversed(words)))  # Hungarian order: "Kelemen Hunor"
     if len(parts) == 3 and "-" not in label:
         # "Bogdan Nicolae Niculescu" → the press often drops the middle name.
         forms.add(tuple(_WORD.findall(fold(parts[0] + " " + parts[2]))))
@@ -82,5 +86,7 @@ def link_mentions(index: NewsIndex, matcher: Matcher, only_new: bool = True,
         if found:
             named += 1
             index.set_mentions(row["id"], [(node, "name", count) for node, count in found.items()])
+        elif not only_new:
+            index.set_mentions(row["id"], [])  # a full run also drops links that no longer hold
     log(f"mentions: {named} of {documents} documents name someone in the graph")
     return {"documents": documents, "naming": named}

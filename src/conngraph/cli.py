@@ -150,7 +150,40 @@ def _news(args: argparse.Namespace, store: GraphStore) -> None:
         elif args.action == "mentions":
             from .news.mentions import Matcher, link_mentions, people_from_graph
             matcher = Matcher(people_from_graph(store))
-            link_mentions(index, matcher)
+            link_mentions(index, matcher, only_new=not args.all)
+        elif args.action == "names":
+            import yaml
+
+            from .news.mentions import people_from_graph
+            from .news.newnames import find_new_names, known_forms, note
+            people = people_from_graph(store)
+            names = find_new_names(index.db, known_forms(people), args.min, args.top or 150)
+            if args.out:
+                out = Path(args.out)
+                pages = {f.stem for f in out.parent.rglob("*.md")}
+                sites = yaml.safe_load(Path(args.sites_file).read_text(encoding="utf-8")).get("sites", [])
+                site_names = {s["domain"]: s["name"] for s in sites}
+                out.write_text(note(index.db, names, dict(people), pages, site_names), encoding="utf-8")
+                print(f"wrote {len(names)} names to {out}")
+            else:
+                for entry in names:
+                    roles = "; ".join(entry.shown[r] for r, _ in entry.roles.most_common(2))
+                    print(f"{len(entry.articles):4}  {entry.name}: {roles}")
+        elif args.action == "who":
+            from .news.newnames import who
+            name = " ".join(args.query)
+            count, pic, latest = who(index.db, name)
+            print(f"{name}: {count} press article(s) in the index")
+            if pic.described_as:
+                print("Described as: " + "; ".join(f"{d} ({n}x)" for d, n in pic.described_as))
+            for title, items in (("Key passages", pic.passages), ("Quoted", pic.quotes)):
+                if items:
+                    print(f"\n{title}:")
+                    for p in items:
+                        print(f"  {(p.published or '')[:10]}  {p.source}: {p.text}\n    {p.url}")
+            print("\nLatest articles:")
+            for url, source, published, _tier, title, _text in latest:
+                print(f"  {(published or '')[:10]}  {source}: {title}\n    {url}")
         elif args.action == "summarize":
             from .news.summarize import summarize_many
             labels = {n.id: n.label for n in store.iter_nodes(["Person"])
@@ -244,11 +277,12 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch.add_argument("--out-dir", default="data/imports", help="where import files go (default data/imports/)")
 
     p_news = sub.add_parser("news", help="crawl press, Parliament debates, GDELT and Reddit into a local search index")
-    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "summarize", "search", "stats"],
+    p_news.add_argument("action", choices=["crawl", "steno", "senate", "video", "gdelt", "reddit", "mentions", "summarize", "names", "who", "search", "stats"],
                         help="crawl: the sites in data/news_sites.yaml; steno: Chamber of Deputies debates; "
                              "gdelt: news links from GDELT; reddit: posts (needs data/local/reddit.json); "
                              "mentions: find the graph's people in the documents; summarize: press summaries by the "
-                             "local model (Ollama); search: query the index")
+                             "local model (Ollama); names: people the press gives a public role who are not in the "
+                             "graph; who: what the press says about any name; search: query the index")
     p_news.add_argument("query", nargs="*", help="search: words or \"a phrase\"; gdelt/reddit: what to look for")
     p_news.add_argument("--index", default="data/news.db", help="the search index (default data/news.db)")
     p_news.add_argument("--sites-file", default="data/news_sites.yaml")
@@ -266,9 +300,12 @@ def main(argv: list[str] | None = None) -> int:
     p_news.add_argument("--videos", type=int, default=2, help="video: sittings to transcribe this run (default 2)")
     p_news.add_argument("--keep-video", action="store_true", help="video: keep the downloaded files")
     p_news.add_argument("--sitemaps", type=int, default=8, help="crawl: sitemaps to read per site (more = further back)")
-    p_news.add_argument("--top", type=int, help="summarize: only the N people named most in the press")
+    p_news.add_argument("--top", type=int, help="summarize: only the N people named most in the press; names: how many (default 150)")
     p_news.add_argument("--model", default="qwen3.5:9b", help="summarize: the Ollama model (default qwen3.5:9b)")
     p_news.add_argument("--raw", default="raw")
+    p_news.add_argument("--all", action="store_true", help="mentions: relink every document, not only new ones")
+    p_news.add_argument("--min", type=int, default=3, help="names: articles a name needs (default 3)")
+    p_news.add_argument("--out", help="names: write an Obsidian note here instead of printing")
 
     args = parser.parse_args(argv)
     try:

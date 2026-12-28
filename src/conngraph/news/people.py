@@ -64,12 +64,20 @@ def picture(db: sqlite3.Connection, node_id: str, label: str, max_docs: int = 30
     forms = name_forms(label)
     if not forms:
         return PressPicture()
-    pattern = _form_pattern(forms)
     rows = db.execute(
         "SELECT d.url, d.source, d.published, d.tier, d.title, d.text FROM mentions m "
         "JOIN documents d ON d.id = m.document_id WHERE m.node_id = ? AND m.how = 'name' "
         "AND d.crawler IN ('press','gdelt','reddit') AND d.kind != 'satire' "
         "ORDER BY d.tier, d.published DESC LIMIT ?", (node_id, max_docs)).fetchall()
+    return picture_from_rows(rows, forms, passages, quotes, roles)
+
+
+def picture_from_rows(rows, forms: set[tuple[str, ...]], passages: int = 10, quotes: int = 6,
+                      roles: int = 6) -> PressPicture:
+    """The picture from given documents (url, source, published, tier, title, text), best first."""
+    if not forms:
+        return PressPicture()
+    pattern = _form_pattern(forms)
     chosen_words: list[set[str]] = []
     own_words = {w for form in forms for w in form}  # the person's name is in every sentence: not a clue
 

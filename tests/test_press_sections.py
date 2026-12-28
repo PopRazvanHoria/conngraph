@@ -50,3 +50,19 @@ def test_picture_described_quotes_passages(tmp_path):
     assert pic.quotes and "Nu majorăm TVA" in pic.quotes[0].text
     assert [p.url for p in pic.passages] == ["https://x.ro/2", "https://x.ro/1", "https://x.ro/0"]
     assert len(sentences("Prima frază. A doua frază! „A treia.”")) == 3
+
+
+def test_new_names_need_a_public_role(tmp_path):
+    from conngraph.news.index import NewsIndex
+    from conngraph.news.mentions import name_forms
+    from conngraph.news.newnames import find_new_names, who
+    with NewsIndex(tmp_path / "n.db") as index:
+        for i in range(3):
+            index.add(url=f"https://x.ro/{i}", source="x.ro", crawler="press", kind="press", tier=1,
+                      title="t", published=f"2026-01-0{i + 1}",
+                      text=f"Ion Vasilescu, primarul comunei Z, a vorbit {i}. Maria Ionescu, vecina lui, a plecat. "
+                           f"Emmanuel Macron, premierul italian Giorgia Meloni, a venit. Ilie Bolojan, premierul, a tăcut.")
+        names = find_new_names(index.db, name_forms("Ilie Bolojan"), min_articles=3)
+        assert [n.name for n in names] == ["Ion Vasilescu"]  # no private neighbour, no list item, no known person
+        count, pic, latest = who(index.db, "Ion Vasilescu")
+        assert count == 3 and latest
