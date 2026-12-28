@@ -88,14 +88,66 @@ nodes:
       birth_year: 1970
       photo_url: "https://spotmedia.ro/wp-content/uploads/2025/02/Potra.jpg"
       photo_credit: "Spotmedia.ro (photo from its article on him)"
-      summary: >-
+      summary: ""  # moved to dossier_summary (CLAUDE.md rule 2)
+      dossier_summary: |-
         Romanian mercenary, born 14 June 1970: a former French Foreign Legion soldier who founded private
-        military firms working in Africa, and bodyguard of [[Călin Georgescu]]. After police found weapons at
-        his home in 2025 he left Romania under an arrest warrant. Indicted in September 2025 with Georgescu in
-        the [[Dosarul Georgescu–Potra (acțiuni împotriva ordinii constituționale)|case on actions against the
-        constitutional order]]; detained in Dubai on 24 September 2025 while preparing to fly to Moscow. The
-        Guardian reported that Russia-linked figures tried to block his extradition, which his lawyer denied.
-        He was returned to Romania in November 2025 and placed under preventive arrest.
+        military firms working in Africa (Central African Republic, then the Democratic Republic of the Congo),
+        a local councillor in Mediaș, and the man behind the bodyguards of [[Călin Georgescu]]. Prosecutors
+        say he has ties to Russian influence circles and to the Wagner group; he denies any ties to Russia,
+        although The Guardian reports he met Russia's ambassador and often travelled to Moscow. He denies the
+        charges against him. **All charges below are accusations: there is no verdict.**
+
+        ### Timeline
+
+        - **2011:** the Sibiu court gave him a suspended sentence of 2 years 8 months at first instance, for
+          using knives and firearms at survival camps ([Recorder](https://recorder.ro/stirile-recorder/5-decembrie-2024-e-mana-rusiei-sua-despre-situatia-romaniei/); the final outcome was not checked).
+        - **Night of 7–8 December 2024**, the day after the election was annulled: police stopped him and about
+          20 men, his 18-year-old son among them, on the road to Bucharest, where Recorder writes they had
+          planned violent protests. In the cars: foreign currency, fireworks, knives, swords and an airsoft
+          pistol. Prosecutors in Ploiești opened a case for breaking the firearms rules and for public
+          incitement, and searched his home ([Recorder, 9 Dec](https://recorder.ro/stirile-recorder/9-decembrie-2024-anchete-in-cascada-dupa-anularea-alegerilor/), [Recorder, 14 Dec](https://recorder.ro/tara-vrem-faptasi/)).
+        - **10 December 2024:** prosecutors asked for 30 days of arrest. The Ploiești court refused and put him
+          under judicial control for two months, finding "no facts showing a concrete and significant disturbance
+          of public order" ([Recorder](https://recorder.ro/stirile-recorder/10-decembrie-2024-directorul-sie-in-misiune-externa-la-o-cursa-de-formula-1/), [Europa Liberă](https://romania.europalibera.org/a/horatiu-potra-eliberat-control-judiciar/33234777.html), [Cotidianul](https://www.cotidianul.ro/dosarul-potra-de-ce-a-respins-judecatorul-arestarea/)).
+        - **13 December 2024:** the Prahova Tribunal rejected the prosecutors' appeal and lifted the judicial
+          control too; the decision was final ([Spotmedia](https://spotmedia.ro/stiri/eveniment/horatiu-potra-scapa-de-controlul-judiciar-decizia-e-definitiva), [Europa Liberă](https://romania.europalibera.org/a/hora%C5%A3iu-potra-scos-de-sub-control-judiciar-tribunalul-prahova-a-respins-propunerea-de-arestare-a-sa/33238940.html)). At that point the file held only the charges from the road stop.
+        - **Early 2025:** he left Romania for Dubai. In searches on 26 February 2025 police found dozens of
+          pistols, machine guns, magazines and grenades at his home ([Recorder](https://recorder.ro/stirile-recorder/28-februarie-2025-reteaua-lui-georgescu-oamenii-aurul-strategia/)).
+        - **28 February 2025:** the High Court issued arrest warrants in his absence for him, his son and his
+          nephew; they were put on the international wanted list, and Romania asked Interpol to list him among
+          its most wanted ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-fiul-si-nepotul-sau-au-fost-extradati-vor-fi-judecati-pentru-tentativa-de-lovitura-de-stat/33576215.html)).
+        - **March 2025:** after Georgescu's candidacy was rejected, Recorder reports he urged his associates and
+          some soldiers to violent action ([Recorder](https://recorder.ro/stirile-recorder/10-martie-2025-mergem-pana-la-capat-strategia-aur-pot-georgescu/)).
+        - **15 September 2025:** indicted with Georgescu and 20 others in the [[Dosarul Georgescu–Potra
+          (acțiuni împotriva ordinii constituționale)|case on actions against the constitutional order]], among
+          other things for setting up a 21-man paramilitary group meant to hijack a protest against the annulled
+          election ([Europa Liberă](https://romania.rferl.org/a/procurorul-general-al-romaniei-a-florenta-toate-firele-razboiului-hibrid-duc-catre-rusia-cu-certitudine-inca-suntem-targetati-/33561724.html)). The prosecutor general said he had tried to obtain asylum in Russia ([Recorder](https://recorder.ro/stirile-recorder/24-septembrie-2025-intoarcerea-mercenarului-potra-prins-in-dubai/)).
+        - **24 September 2025:** detained at Dubai airport with his son and nephew as they were about to board a
+          flight to Moscow ([Europa Liberă](https://romania.rferl.org/a/the-guardian-agenti-rusi-incearca-sa-opreasca-extradarea-lui-horatiunpotra-in-romania-potra-e-acuzat-de-complot-pentru-lovitura-de-stat/33575534.html), [Recorder](https://recorder.ro/stirile-recorder/20-noiembrie-2025-intoarcerea-mercenarului-potra-repatriat/)).
+        - **October 2025:** The Guardian reported that two men close to the Kremlin were trying to block his
+          extradition; his lawyer denied it and said he had chosen to return voluntarily ([Europa Liberă](https://romania.rferl.org/a/avocata-lui-horatiu-potra-spune-ca-acesta-a-decis-sa-se-intoarca-de-buna-voie-in-romania-din-dubai/33577055.html)).
+        - **20–21 November 2025:** extradited to Romania; the Bucharest Court of Appeal put him under arrest for
+          30 days, renewed after that ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-fiul-si-nepotul-sau-mandate-de-arestare-pentru-30-de-zile-decizia-curtii-de-apel-bucuresti-nu-e-definitiva/33598188.html)).
+        - **Second case:** the Prosecutor's Office also investigates him for tax evasion and money laundering:
+          72 million lei earned in the Congo in 2023–2024, allegedly moved through offshore circuits in the UK.
+          Questioned on 23–24 November 2025, he partly admitted the offshore transfers and denied money
+          laundering ([Europa Liberă, 3 Jan 2026](https://romania.rferl.org/a/ce-fac-la-un-an-de-la-anularea-alegerilor-calin-georgescu-si-ceilalti-acuzati-de-manipularea-votului-in-favoarea-rusiei/33634646.html), [Europa Liberă, 24 Nov 2025](https://romania.rferl.org/a/horatiu-potra-audiat-la-parchetul-general-in-legatura-cu-averea-acumulata-in-congo/33601263.html)).
+        - **19 January 2026:** the High Court kept him under arrest for another 30 days ([Europa Liberă](https://romania.rferl.org/a/horatiu-potra-ramane-in-arest-preventiv-fiul-si-nepotul-lui-in-arest-la-domiciliu/33653867.html)).
+        - **17 June 2026:** the High Court moved him from prison to house arrest ([Recorder](https://recorder.ro/stirile-recorder/17-iunie-2026-in-cautarea-votului-de-aur/)).
+        - **6 August 2026:** the High Court rejected the challenges to the indictment, so the trial on the
+          merits could start at the Bucharest Court of Appeal.
+        - **3 September 2026:** the High Court accepted his challenge to house arrest; he is tried under
+          judicial control ([Recorder](https://recorder.ro/stirile-recorder/3-septembrie-2026-nicusor-si-lia-intalnire-la-csm/)). The court's reasons were not found in the press.
+        - **Autumn–winter 2026:** witness hearings at the Bucharest Court of Appeal ([Veridica, 2 Dec](https://www.veridica.ro/stiri/au-inceput-audierile-martorilor-in-procesul-lui-calin-georgescu-privind-actiunile-impotriva-ordinii-constitutionale)).
+
+        ### Why he is free during the trial
+
+        Arrest before a verdict is not a punishment: under the Code of Criminal Procedure (art. 202) a court may
+        hold a defendant only to stop a concrete risk (that he flees, tampers with evidence or witnesses, or
+        commits new crimes) and only as long as the measure is proportionate. Judicial control keeps him in
+        Romania, under police supervision and bound by the court's conditions; breaking them can send him back
+        to arrest. This is the general rule, not the High Court's own reasoning in his case, which was not
+        found in the press.
 
   - id: election:ro-president-2024
     type: Election
@@ -278,9 +330,15 @@ edges:
   - type: DEFENDANT_IN
     source: person:Q21030783
     target: case:georgescu-constitutional-order
-    last_seen: "2026-09-28"
+    valid_from: "2025-09-15"
+    last_seen: "2026-12-02"
     confidence: reported
+    properties: { charges: ["attempted actions against the constitutional order", "setting up a 21-man paramilitary group", "breaking the firearms rules", "public incitement"] }
     evidence:
+      - { url: "https://romania.rferl.org/a/procurorul-general-al-romaniei-a-florenta-toate-firele-razboiului-hibrid-duc-catre-rusia-cu-certitudine-inca-suntem-targetati-/33561724.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "indicted for, among other things, a paramilitary group of 21 meant to hijack a protest" }
+      - { url: "https://romania.rferl.org/a/horatiu-potra-ramane-in-arest-preventiv-fiul-si-nepotul-lui-in-arest-la-domiciliu/33653867.html", doc_type: press, retrieved_at: "2026-12-28",
+          note: "indicted on 15 September 2025; denies the charges" }
       - { url: "https://streamlinefeed.co.ke/news/calin-georgescu-and-horatiu-potra-face-bucharest-court-over-actions-against-constitutional-order", doc_type: press, retrieved_at: "2026-12-28",
           note: "co-defendant; the source does not detail his charges" }
 

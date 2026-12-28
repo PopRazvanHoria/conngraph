@@ -477,7 +477,8 @@ def export_obsidian(
         for key in _LONG_PROPERTIES:
             # dossier_summary: research written for someone's dossier, shown only in that person's vault.
             if node.properties.get(key) and (key != "dossier_summary" or around):
-                body += [f"> {relink(str(node.properties[key]))}", ""]
+                text = relink(str(node.properties[key]))
+                body += ["\n".join(f"> {line}".rstrip() for line in text.splitlines()), ""]
         layers_here = lines.get(node.id, {})
         if layers_here:
             body += ["## Connections", ""]

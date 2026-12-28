@@ -168,13 +168,15 @@ class GraphStore:
         """Combine what two sources say about the same node.
 
         The first label is kept and other labels become aliases; properties are combined,
-        and a non-empty new value replaces an old one.
+        and a non-empty new value replaces an old one. An empty string removes the property (a hand
+        correction: `summary: ""` takes an outdated summary away).
         """
         aliases = list(dict.fromkeys(
             [*old.aliases, *([new.label] if new.label != old.label else []), *new.aliases]
         ))
         aliases = [a for a in aliases if a != old.label]
         properties = {**old.properties, **{k: v for k, v in new.properties.items() if v is not None}}
+        properties = {k: v for k, v in properties.items() if v != ""}
         return Node(old.id, old.type, old.label, properties, aliases)
 
     def _merge_with_stored(self, node: Node) -> tuple[Node, list[str]]:
