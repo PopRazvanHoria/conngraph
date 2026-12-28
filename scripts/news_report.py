@@ -29,6 +29,15 @@ CRAWLERS = [
      "The speaker's name links to their cdep.ro profile, which ties the speech to the person in the graph "
      "without guessing by name.",
      "<code>conngraph news steno --years 2021-2026</code>"),
+    ("senate", "Senate debates (stenograms)",
+     "Reads the Senate's plenary stenograms, published on senat.ro as one PDF per sitting, and splits them into "
+     "speeches. Senators are tied to the graph by their exact name, where only one person has it.",
+     "<code>conngraph news senate --years 2016-2026</code>"),
+    ("video", "Whisper transcripts of sitting videos",
+     "cdep.ro offers each plenary sitting as a video download. For the sittings with no stenogram yet (the newest "
+     "ones, and joint sittings), the video is transcribed on your GPU with Whisper (large-v3-turbo), in blocks of "
+     "about five minutes linked to their time in the video, then deleted. Machine transcription: tier 2.",
+     "<code>conngraph news video --years 2026 --videos 5</code>"),
     ("gdelt", "GDELT news links",
      "GDELT is a free, open index of the world's online news. For a query it returns links, titles and dates "
      "(from 2017 on), month by month; with <code>--read</code> the crawler then reads each linked page from the "
@@ -73,7 +82,7 @@ td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap
 .bars .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
 code { background:var(--chip); padding:1px 5px; border-radius:4px; font-size:13px; }
 a { color:var(--bar); }
-.snip { color:var(--muted); font-size:13px; }
+.snip { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
 ul.tight li { margin:3px 0; }
 """
 
@@ -121,7 +130,10 @@ def main() -> int:
 
     stats = index.stats()
     sources = q("SELECT COUNT(DISTINCT source) FROM documents").fetchone()[0]
-    speeches = q("SELECT COUNT(*) FROM documents WHERE crawler='steno'").fetchone()[0]
+    speeches = q("SELECT COUNT(*) FROM documents WHERE crawler IN ('steno','senate')").fetchone()[0]
+    press = q("SELECT COUNT(*) FROM documents WHERE crawler IN ('press','gdelt')").fetchone()[0]
+    video_hours = q("SELECT COALESCE(SUM(json_extract(extra,'$.end') - json_extract(extra,'$.start')), 0) "
+                    "FROM documents WHERE crawler='video'").fetchone()[0] / 3600
     speakers = q("SELECT COUNT(DISTINCT node_id) FROM mentions WHERE how='speaker'").fetchone()[0]
     named_people = q("SELECT COUNT(DISTINCT node_id) FROM mentions WHERE how='name'").fetchone()[0]
     words = q("SELECT COALESCE(SUM(LENGTH(text) - LENGTH(REPLACE(text, ' ', '')) + 1), 0) FROM documents "
@@ -132,6 +144,8 @@ def main() -> int:
     # latest run per (crawler, source)
     runs = q("""SELECT r.* FROM runs r JOIN (SELECT crawler, source, MAX(id) AS id FROM runs GROUP BY crawler, source) m
                 ON r.id = m.id ORDER BY r.crawler, r.added DESC""").fetchall()
+    current = {x["domain"] for x in sites_yaml["sites"]}
+    runs = [r for r in runs if r["crawler"] != "press" or r["source"] in current]
     docs_by_source = dict(q("SELECT source, COUNT(*) FROM documents WHERE text != '' GROUP BY source").fetchall())
 
     out: list[str] = []
@@ -144,9 +158,10 @@ def main() -> int:
       f"{datetime.now():%Y-%m-%d %H:%M} from <code>{esc(args.index)}</code>.</p>")
 
     w("<div class='tiles'>")
-    for n, label in ((stats["with_text"], "documents with full text"), (stats["documents"], "documents in all"),
-                     (sources, "sources"), (speeches, "Parliament speeches"), (speakers, "MPs heard speaking"),
-                     (named_people, "people of the graph named"), (words, "words indexed")):
+    for n, label in ((stats["with_text"], "documents, all searchable"), (press, "press articles"),
+                     (speeches, "Parliament speeches (Chamber and Senate)"), (round(video_hours), "hours of sitting video transcribed"),
+                     (speakers, "MPs and senators heard speaking"), (named_people, "people of the graph named"),
+                     (sources, "sources"), (words, "words indexed")):
         w(f"<div class='tile'><div class='n'>{n:,}</div><div class='l'>{label}</div></div>")
     w("</div>")
     if span and span[0]:
@@ -168,7 +183,10 @@ def main() -> int:
           f"</span>{state}</h3><p>{what}</p><p class='sub'>Run it: {cmd}</p></div>")
 
     # --- per source
-    w("<h2>Articles kept, by source</h2>")
+    w("<h2>Press articles kept, by outlet</h2>")
+    parl = {k: docs_by_source.pop(k, 0) for k in ("cdep-steno", "senat-steno", "cdep-video")}
+    w(f"<p class='sub'>Parliament, not in the chart: {parl['cdep-steno']:,} Chamber speeches, "
+      f"{parl['senat-steno']:,} Senate speeches, {parl['cdep-video']:,} video transcript blocks.</p>")
     top_sources = sorted(((s, n) for s, n in docs_by_source.items()), key=lambda x: -x[1])[:40]
     w(bars([(site_names.get(s, {}).get("name", s), n) for s, n in top_sources],
            "{label}: {value:,} documents with text"))
